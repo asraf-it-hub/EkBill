@@ -435,6 +435,9 @@ class AppDatabase extends _$AppDatabase {
             appNotifications,
           )..where((n) => n.businessId.isIn(businessIds))).go();
           await (delete(
+            appNotifications,
+          )..where((n) => n.accountId.equals(accountId))).go();
+          await (delete(
             invoiceSequences,
           )..where((seq) => seq.businessId.isIn(businessIds))).go();
           await (delete(businesses)..where((b) => b.id.isIn(businessIds))).go();

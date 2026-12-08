@@ -478,7 +478,10 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
       await ref.read(notificationServiceProvider).reconcileAllReminders();
     } catch (error) {
       // Notification failures must never prevent the app from resuming.
-      debugPrint('OneBill notification refresh failed: ${error.runtimeType}');
+      assert(() {
+        debugPrint('OneBill notification refresh failed: ${error.runtimeType}');
+        return true;
+      }());
     }
   }
 
@@ -516,6 +519,15 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
       _cachedLockTimeout = timeout;
       if (enabled && (lockIfEnabled || !_locked)) _locked = true;
     });
+    if (!enabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref
+            .read(notificationServiceProvider)
+            .requestPermissionWithExplainer(context);
+        _maybeShowLocalFirstOnboarding();
+      });
+    }
     if (!enabled && _pendingNotificationPayload != null) {
       final pending = _pendingNotificationPayload!;
       _pendingNotificationPayload = null;
@@ -647,6 +659,7 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
       await ref
           .read(businessRepositoryProvider)
           .deleteBusinessPermanently(businessId: business.id);
+      unawaited(ref.read(notificationServiceProvider).reconcileAllReminders());
 
       ref.invalidate(sessionProvider);
       ref.invalidate(businessesProvider(business.accountId));
@@ -1665,6 +1678,15 @@ class _PinSetupDialogState extends ConsumerState<_PinSetupDialog> {
   Widget build(BuildContext context) {
     if (_stepBiometric) {
       return AlertDialog(
+        icon: CircleAvatar(
+          radius: 26,
+          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+          child: Icon(
+            Icons.fingerprint_rounded,
+            size: 28,
+            color: Theme.of(context).colorScheme.onPrimaryContainer,
+          ),
+        ),
         title: Text(_tr(context, 'Use Biometric?')),
         content: Text(
           _tr(
@@ -1687,6 +1709,15 @@ class _PinSetupDialogState extends ConsumerState<_PinSetupDialog> {
       );
     }
     return AlertDialog(
+      icon: CircleAvatar(
+        radius: 26,
+        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+        child: Icon(
+          Icons.lock_outline_rounded,
+          size: 26,
+          color: Theme.of(context).colorScheme.onPrimaryContainer,
+        ),
+      ),
       title: Text(
         widget.enabled
             ? _tr(context, 'Change PIN')
@@ -1698,14 +1729,21 @@ class _PinSetupDialogState extends ConsumerState<_PinSetupDialog> {
         children: [
           Text(
             _tr(context, 'Choose a secure 4–6 digit PIN for offline unlock.'),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           TextField(
             controller: _pin,
             keyboardType: TextInputType.number,
             obscureText: true,
             maxLength: 6,
-            decoration: InputDecoration(labelText: _tr(context, 'Create PIN')),
+            decoration: InputDecoration(
+              labelText: _tr(context, 'Create PIN'),
+              prefixIcon: const Icon(Icons.pin_outlined),
+              border: const OutlineInputBorder(),
+            ),
           ),
           TextField(
             controller: _confirm,

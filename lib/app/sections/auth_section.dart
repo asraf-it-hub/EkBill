@@ -81,7 +81,7 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
           context,
           _tr(
             context,
-            'If an account exists for this email, password reset instructions have been sent.',
+            'If an email/password account exists, a reset link has been sent. Check Spam, or use Sign in with Google if you signed up with Google.',
           ),
         );
       }
@@ -107,7 +107,7 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
           context,
           _tr(
             context,
-            'If an account exists for this email, password reset instructions have been sent.',
+            'If an email/password account exists, a reset link has been sent. Check Spam, or use Sign in with Google if you signed up with Google.',
           ),
         );
       }
@@ -749,6 +749,8 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
                                 ),
                         ),
                       ],
+                      const SizedBox(height: 20),
+                      const _LegalSupportFooter(),
                     ],
                   ),
                 ),
@@ -757,6 +759,65 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LegalSupportFooter extends StatelessWidget {
+  const _LegalSupportFooter();
+
+  Future<void> _launch(BuildContext context, String url) async {
+    try {
+      final ok = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ok && context.mounted) {
+        AppToast.showError(
+          context,
+          _tr(context, 'Could not open link right now.'),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        AppToast.showError(
+          context,
+          _tr(context, 'Could not open link right now.'),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.primary,
+    );
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        TextButton.icon(
+          onPressed: () =>
+              _launch(context, 'https://onebill.pages.dev/privacy-policy'),
+          icon: const Icon(Icons.privacy_tip_outlined, size: 15),
+          label: Text(_tr(context, 'Privacy Policy'), style: style),
+        ),
+        TextButton.icon(
+          onPressed: () =>
+              _launch(context, 'https://onebill.pages.dev/terms-of-service'),
+          icon: const Icon(Icons.description_outlined, size: 15),
+          label: Text(_tr(context, 'Terms of Service'), style: style),
+        ),
+        TextButton.icon(
+          onPressed: () => _launch(context, 'mailto:onebill.support@gmail.com'),
+          icon: const Icon(Icons.support_agent_outlined, size: 15),
+          label: Text(_tr(context, 'Support'), style: style),
+        ),
+      ],
     );
   }
 }
@@ -1001,6 +1062,30 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
   }
 
   Future<void> _signOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.logout_rounded),
+        title: Text(_tr(ctx, 'Sign Out')),
+        content: Text(
+          _tr(
+            ctx,
+            'Are you sure you want to sign out of your OneBill account?',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(_tr(ctx, 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(_tr(ctx, 'Sign Out')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     ref.read(isSigningOutProvider.notifier).state = true;
     try {
       await ref.read(authServiceProvider).signOut();
@@ -1011,6 +1096,36 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
     ref.read(isSigningOutProvider.notifier).state = false;
     ref.invalidate(sessionProvider);
     ref.invalidate(authSessionProvider);
+  }
+
+  Future<void> _deleteAccount() async {
+    final user = ref.read(authSessionProvider).valueOrNull?.user;
+    if (user == null) return;
+    final verified = await _verifyForDestructiveAction(
+      context,
+      ref,
+      reason: _tr(context, 'Verify your identity'),
+    );
+    if (!verified || !mounted) return;
+    final confirmed = await showConfirmDeleteAccountDialog(context);
+    if (confirmed != true || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      await ref.read(authServiceProvider).deleteAccount();
+      await ref.read(databaseProvider).deleteAccountData(user.id);
+      try {
+        await ref.read(securityServiceProvider).clearPin();
+      } catch (_) {}
+      if (!mounted) return;
+      ref.read(accountDeletedProvider.notifier).state = true;
+      ref.invalidate(sessionProvider);
+      ref.invalidate(authSessionProvider);
+    } catch (error) {
+      if (!mounted) return;
+      AppToast.showError(context, AppErrorHandler.userMessage(error));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _create() async {
@@ -1110,12 +1225,18 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
         elevation: 0,
         actions: [
           if (AppEnvironment.cloudConfigured &&
-              ref.watch(authSessionProvider).valueOrNull != null)
+              ref.watch(authSessionProvider).valueOrNull != null) ...[
+            IconButton(
+              icon: const Icon(Icons.delete_forever_outlined),
+              tooltip: _tr(context, 'Delete Account'),
+              onPressed: _saving ? null : _deleteAccount,
+            ),
             IconButton(
               icon: const Icon(Icons.logout_rounded),
               tooltip: _tr(context, 'Sign Out'),
-              onPressed: _signOut,
+              onPressed: _saving ? null : _signOut,
             ),
+          ],
         ],
       ),
       body: SafeArea(
@@ -1318,6 +1439,8 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
                             )
                           : Text(_tr(context, 'Create business')),
                     ),
+                    const SizedBox(height: 20),
+                    const _LegalSupportFooter(),
                   ],
                 ),
               ),

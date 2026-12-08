@@ -499,7 +499,22 @@ class _DiagnosticsSheet extends ConsumerWidget {
                                 'Account ID: $accountId\nApp: ${packageInfo?.version ?? '1.0.0'}',
                           },
                         );
-                        await launchUrl(uri);
+                        try {
+                          final ok = await launchUrl(uri);
+                          if (!ok && context.mounted) {
+                            AppToast.showError(
+                              context,
+                              _tr(context, 'Could not open link right now.'),
+                            );
+                          }
+                        } catch (_) {
+                          if (context.mounted) {
+                            AppToast.showError(
+                              context,
+                              _tr(context, 'Could not open link right now.'),
+                            );
+                          }
+                        }
                       },
                       icon: const Icon(Icons.email_outlined),
                       label: Text(_tr(context, 'Contact OneBill support')),

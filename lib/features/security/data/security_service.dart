@@ -57,6 +57,8 @@ class SecurityService {
     await _storage.delete(key: _failedAttemptsKey);
     await _storage.delete(key: _lockedUntilKey);
     await _storage.delete(key: _legacyPinKey);
+    await _storage.delete(key: _biometricKey);
+    await _storage.delete(key: _backgroundKey);
   }
 
   static Future<void> _pinVerifyChain = Future<void>.value();

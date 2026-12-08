@@ -2437,4 +2437,64 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'गोपनीयता नीति खोली नहीं जा सकी',
     'te': 'గోపనీయత విధానాన్ని తెరవలేకపోయాము',
   },
+  'Notifications are working!': {
+    'hi': 'सूचनाएं काम कर रही हैं!',
+    'te': 'నోటిఫికేషన్లు పనిచేస్తున్నాయి!',
+  },
+  'Remind later': {
+    'hi': 'बाद में याद दिलाएं',
+    'te': 'తర్వాత గుర్తు చేయండి',
+  },
+  'Terms of Service': {
+    'hi': 'सेवा की शर्तें',
+    'te': 'సేవా నిబంధనలు',
+  },
+  'Could not open Terms of Service': {
+    'hi': 'सेवा की शर्तें खोली नहीं जा सकीं',
+    'te': 'సేవా నిబంధనలను తెరవలేకపోయాము',
+  },
+  'Support': {
+    'hi': 'सहायता',
+    'te': 'సహాయం',
+  },
+  'Could not open link right now.': {
+    'hi': 'अभी लिंक खोला नहीं जा सका।',
+    'te': 'ప్రస్తుతం లింక్‌ను తెరవలేకపోయాము.',
+  },
+  'Verify your identity': {
+    'hi': 'अपनी पहचान सत्यापित करें',
+    'te': 'మీ గుర్తింపును నిర్ధారించండి',
+  },
+  'Enter your account password to continue': {
+    'hi': 'जारी रखने के लिए अपना खाता पासवर्ड दर्ज करें',
+    'te': 'కొనసాగించడానికి మీ ఖాతా పాస్‌వర్డ్‌ను నమోదు చేయండి',
+  },
+  'Account password': {
+    'hi': 'खाता पासवर्ड',
+    'te': 'ఖాతా పాస్‌వర్డ్',
+  },
+  'Verify': {
+    'hi': 'सत्यापित करें',
+    'te': 'నిర్ధారించండి',
+  },
+  'Incorrect password': {
+    'hi': 'गलत पासवर्ड',
+    'te': 'తప్పు పాస్‌వర్డ్',
+  },
+  'Verification cancelled': {
+    'hi': 'सत्यापन रद्द किया गया',
+    'te': 'నిర్ధారణ రద్దు చేయబడింది',
+  },
+  'If an email/password account exists, a reset link has been sent. Check Spam, or use Sign in with Google if you signed up with Google.': {
+    'hi': 'यदि इस ईमेल का पासवर्ड खाता मौजूद है, तो रीसेट लिंक भेजा गया है। स्पैम जांचें, या Google से साइन अप किया हो तो Google से साइन इन करें।',
+    'te': 'ఈ ఇమెయిల్‌కు పాస్‌వర్డ్ ఖాతా ఉంటే రీసెట్ లింక్ పంపబడింది. స్పామ్ చెక్ చేయండి, లేదా Googleతో సైన్ అప్ చేసి ఉంటే Googleతో సైన్ ఇన్ చేయండి.',
+  },
+  'Are you sure you want to sign out of your OneBill account?': {
+    'hi': 'क्या आप वाकई अपने OneBill खाते से साइन आउट करना चाहते हैं?',
+    'te': 'మీరు ఖచ్చితంగా మీ OneBill ఖాతా నుండి సైన్ అవుట్ చేయాలనుకుంటున్నారా?',
+  },
+  'Sign Out': {
+    'hi': 'साइन आउट',
+    'te': 'సైన్ అవుట్',
+  },
 };

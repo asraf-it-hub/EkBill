@@ -520,10 +520,18 @@ class _BusinessSettingsSheetState
   }
 
   Future<void> _handleDeleteAccount(BuildContext context, WidgetRef ref) async {
+    // 0. Step-up re-authentication
+    final verified = await _verifyForDestructiveAction(
+      context,
+      ref,
+      reason: _tr(context, 'Verify your identity'),
+    );
+    if (!verified || !context.mounted) return;
+
     // 1. Check network connectivity before starting deletion
     try {
       final lookup = await InternetAddress.lookup(
-        'supabase.co',
+        Uri.parse(AppEnvironment.supabaseUrl).host,
       ).timeout(const Duration(seconds: 4));
       if (lookup.isEmpty || lookup.first.rawAddress.isEmpty) {
         throw const SocketException('Offline');
@@ -1130,12 +1138,18 @@ class _BusinessSettingsSheetState
                     fit: BoxFit.contain,
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    'OneBill v1.0.0',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                  FutureBuilder<PackageInfo>(
+                    future: PackageInfo.fromPlatform(),
+                    builder: (context, snap) {
+                      final ver = snap.data?.version ?? '1.0.0';
+                      return Text(
+                        'OneBill v$ver',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -1177,6 +1191,37 @@ class _BusinessSettingsSheetState
                     icon: const Icon(Icons.privacy_tip_outlined, size: 16),
                     label: Text(
                       _tr(context, 'Privacy Policy'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () async {
+                      final url = Uri.parse(
+                        'https://onebill.pages.dev/terms-of-service',
+                      );
+                      try {
+                        final launched = await launchUrl(
+                          url,
+                          mode: LaunchMode.externalApplication,
+                        );
+                        if (!launched && context.mounted) {
+                          AppToast.showError(
+                            context,
+                            _tr(context, 'Could not open Terms of Service'),
+                          );
+                        }
+                      } catch (_) {
+                        if (context.mounted) {
+                          AppToast.showError(
+                            context,
+                            _tr(context, 'Could not open Terms of Service'),
+                          );
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.article_outlined, size: 16),
+                    label: Text(
+                      _tr(context, 'Terms of Service'),
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),
@@ -2234,3 +2279,95 @@ class _CustomerInfoLine extends StatelessWidget {
   );
 }
 
+
+Future<bool> _verifyForDestructiveAction(
+  BuildContext context,
+  WidgetRef ref, {
+  required String reason,
+}) async {
+  final security = ref.read(securityServiceProvider);
+  if (await security.isPinEnabled()) {
+    if (!context.mounted) return false;
+    return _authenticateForSecurity(context, ref, reason: reason);
+  }
+  if (!AppEnvironment.cloudConfigured) return true;
+  final user = Supabase.instance.client.auth.currentUser;
+  final providers =
+      (user?.appMetadata['providers'] as List?)?.cast<String>() ?? const [];
+  final hasEmailProvider =
+      user?.appMetadata['provider'] == 'email' || providers.contains('email');
+  if (user == null || user.email == null || !hasEmailProvider) {
+    return true;
+  }
+  if (!context.mounted) return false;
+  final controller = TextEditingController();
+  var verifying = false;
+  String? errorText;
+  final verified = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialogState) => AlertDialog(
+        title: Text(_tr(ctx, 'Verify your identity')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_tr(ctx, 'Enter your account password to continue')),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              obscureText: true,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: _tr(ctx, 'Account password'),
+                errorText: errorText,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: verifying ? null : () => Navigator.pop(ctx, false),
+            child: Text(_tr(ctx, 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: verifying
+                ? null
+                : () async {
+                    final pwd = controller.text;
+                    if (pwd.isEmpty) return;
+                    setDialogState(() {
+                      verifying = true;
+                      errorText = null;
+                    });
+                    try {
+                      await Supabase.instance.client.auth.signInWithPassword(
+                        email: user.email!,
+                        password: pwd,
+                      );
+                      if (ctx.mounted) Navigator.pop(ctx, true);
+                    } catch (_) {
+                      if (ctx.mounted) {
+                        setDialogState(() {
+                          verifying = false;
+                          errorText = _tr(ctx, 'Incorrect password');
+                        });
+                      }
+                    }
+                  },
+            child: verifying
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(_tr(ctx, 'Verify')),
+          ),
+        ],
+      ),
+    ),
+  );
+  controller.dispose();
+  return verified == true;
+}

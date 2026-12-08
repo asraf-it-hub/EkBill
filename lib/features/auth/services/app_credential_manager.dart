@@ -45,9 +45,13 @@ class AppCredentialManager {
           password: password,
         ),
       );
-      debugPrint('AppCredentialManager: Saved credential for $trimmedEmail');
+      if (kDebugMode) {
+        debugPrint('AppCredentialManager: Saved credential');
+      }
     } catch (e) {
-      debugPrint('AppCredentialManager.saveCredential handled: $e');
+      if (kDebugMode) {
+        debugPrint('AppCredentialManager.saveCredential handled: $e');
+      }
     }
   }
 
@@ -69,7 +73,9 @@ class AppCredentialManager {
         return (email: username, password: password);
       }
     } catch (e) {
-      debugPrint('AppCredentialManager.getSavedCredential handled: $e');
+      if (kDebugMode) {
+        debugPrint('AppCredentialManager.getSavedCredential handled: $e');
+      }
     }
     return null;
   }

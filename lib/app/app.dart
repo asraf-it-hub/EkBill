@@ -262,10 +262,14 @@ class _StartupGateState extends ConsumerState<_StartupGate> {
     if (AppEnvironment.cloudConfigured) {
       _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
         if (data.event == AuthChangeEvent.signedIn ||
-            data.event == AuthChangeEvent.initialSession) {
+            data.event == AuthChangeEvent.initialSession ||
+            data.event == AuthChangeEvent.userUpdated) {
           final userId = data.session?.user.id;
           if (userId != null) {
             _hadAuthenticatedSession = true;
+            if (mounted && ref.read(isSigningOutProvider)) {
+              ref.read(isSigningOutProvider.notifier).state = false;
+            }
             // Auth callbacks can arrive just after the sign-in form continues.
             // Keep the startup gate closed until this UID's local session has
             // been restored and its active business has been validated.
@@ -279,12 +283,22 @@ class _StartupGateState extends ConsumerState<_StartupGate> {
         if (data.event == AuthChangeEvent.signedOut) {
           _validatedUserId = null;
           _restoringUserId = null;
-        }
-        if (data.event == AuthChangeEvent.signedOut &&
-            _hadAuthenticatedSession &&
-            !ref.read(isSigningOutProvider)) {
-          _checkingUnexpectedSignOut = true;
-          unawaited(_showUnexpectedAccountDeletion());
+          if (mounted) {
+            ref.read(passwordResetSentEmailProvider.notifier).state = null;
+          }
+          if (ref.read(isSigningOutProvider)) {
+            _hadAuthenticatedSession = false;
+            if (mounted) {
+              ref.read(isSigningOutProvider.notifier).state = false;
+            }
+          } else if (_hadAuthenticatedSession) {
+            if (mounted) {
+              setState(() => _checkingUnexpectedSignOut = true);
+            } else {
+              _checkingUnexpectedSignOut = true;
+            }
+            unawaited(_showUnexpectedAccountDeletion());
+          }
         }
         if (data.event == AuthChangeEvent.passwordRecovery) {
           if (mounted) {
@@ -812,6 +826,7 @@ class _ResetPasswordScreenState extends ConsumerState<_ResetPasswordScreen> {
       ref.read(isPasswordRecoveryProvider.notifier).state = false;
       ref.read(passwordRecoveryErrorProvider.notifier).state = null;
       ref.read(passwordRecoveryUriProvider.notifier).state = null;
+      ref.read(passwordResetSentEmailProvider.notifier).state = null;
       ref.read(isSigningOutProvider.notifier).state = false;
       ref.invalidate(sessionProvider);
       ref.invalidate(authSessionProvider);

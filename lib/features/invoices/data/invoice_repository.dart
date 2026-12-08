@@ -733,6 +733,10 @@ class InvoiceLineInput {
         'Invoice items must have a description, quantity, and valid price.',
       );
     }
-    return (quantityMilliunits * unitPricePaise) ~/ 1000;
+    final total =
+        (BigInt.from(quantityMilliunits) * BigInt.from(unitPricePaise) +
+            BigInt.from(500)) ~/
+        BigInt.from(1000);
+    return total.toInt();
   }
 }

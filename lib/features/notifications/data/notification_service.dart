@@ -33,7 +33,10 @@ class NotificationService {
 
   void _logNotificationError(String operation, Object error) {
     // Log only the exception type, never invoice/customer/authentication data.
+    assert(() {
     debugPrint('OneBill notification $operation failed: ${error.runtimeType}');
+    return true;
+  }());
   }
 
   Future<String> _getLanguageCode([String? businessId]) async {
@@ -447,7 +450,13 @@ class NotificationService {
             (
               stepIndex: 0,
               categoryKey: NotificationCategories.invoiceDueSoon,
-              scheduleDate: localDue.subtract(const Duration(days: 7)),
+              scheduleDate: DateTime(
+                localDue.year,
+                localDue.month,
+                localDue.day - 7,
+                9,
+                0,
+              ),
               title: '$bizPrefix${trLang('Invoice due in 7 days', lang)}',
               body:
                   '$customerName · ${_rupees(remainingPaise)} · ${trLang('Invoice', lang)} #${invoice.invoiceNumber}',
@@ -455,7 +464,13 @@ class NotificationService {
             (
               stepIndex: 1,
               categoryKey: NotificationCategories.invoiceDueSoon,
-              scheduleDate: localDue.subtract(const Duration(days: 1)),
+              scheduleDate: DateTime(
+                localDue.year,
+                localDue.month,
+                localDue.day - 1,
+                9,
+                0,
+              ),
               title: '$bizPrefix${trLang('Invoice due tomorrow', lang)}',
               body:
                   '$customerName · ${_rupees(remainingPaise)} · ${trLang('Invoice', lang)} #${invoice.invoiceNumber}',
@@ -923,28 +938,12 @@ class NotificationService {
       }
 
       final now = DateTime.now();
-      final todayStart = DateTime(now.year, now.month, now.day);
-      final weekStart = todayStart.subtract(Duration(days: now.weekday - 1));
-      final monthStart = DateTime(now.year, now.month, 1);
 
       for (final business in businesses) {
         final lang = await _getLanguageCode(business.id);
         final bizPrefix = business.name.trim().isNotEmpty
             ? '${business.name.trim()} · '
             : '';
-
-        final bizInvoices =
-            await (_db.select(_db.invoices)..where(
-                  (i) =>
-                      i.businessId.equals(business.id) & i.deletedAt.isNull(),
-                ))
-                .get();
-
-        final bizPayments =
-            await (_db.select(_db.payments)..where(
-                  (p) => p.businessId.equals(business.id) & p.deletedAt.isNull(),
-                ))
-                .get();
 
         final dailyNotifId = _generateDeterministicId(
           '${business.id}_daily_summary',
@@ -956,43 +955,14 @@ class NotificationService {
           '${business.id}_monthly_summary',
         );
 
-        final todayPayments = bizPayments.where((p) {
-          final dt = p.createdAt.toLocal();
-          return dt.year == now.year &&
-              dt.month == now.month &&
-              dt.day == now.day;
-        }).toList();
-        final todayInvoices = bizInvoices.where((i) {
-          final dt = i.createdAt.toLocal();
-          return dt.year == now.year &&
-              dt.month == now.month &&
-              dt.day == now.day;
-        }).toList();
-        final weekPayments = bizPayments
-            .where((p) => !p.createdAt.toLocal().isBefore(weekStart))
-            .toList();
-        final weekInvoices = bizInvoices
-            .where((i) => !i.createdAt.toLocal().isBefore(weekStart))
-            .toList();
-        final monthPayments = bizPayments
-            .where((p) => !p.createdAt.toLocal().isBefore(monthStart))
-            .toList();
-        final monthInvoices = bizInvoices
-            .where((i) => !i.createdAt.toLocal().isBefore(monthStart))
-            .toList();
-
         // 1. Daily summary
         if (prefs[NotificationCategories.dailySummary] == true) {
-          final todayCollectedPaise = todayPayments.fold<int>(
-            0,
-            (sum, p) => sum + p.amountPaise,
-          );
           final title = '$bizPrefix${trLang('Daily Summary', lang)}';
           final body = lang == 'te'
-              ? 'ఈరోజు వసూలైన మొత్తం ${_rupees(todayCollectedPaise)} · ${todayInvoices.length} ఇన్‌వాయిస్‌లు సృష్టించబడ్డాయి'
+              ? 'మీ రోజువారీ వ్యాపార సారాంశం సిద్ధంగా ఉంది. నివేదికలను చూడటానికి నొక్కండి.'
               : lang == 'hi'
-              ? 'आज एकत्रित राशि ${_rupees(todayCollectedPaise)} · ${todayInvoices.length} चालान बनाए गए'
-              : 'Collected ${_rupees(todayCollectedPaise)} today · ${todayInvoices.length} ${todayInvoices.length == 1 ? 'invoice' : 'invoices'} created';
+              ? 'आपका दैनिक व्यापार सारांश तैयार है। रिपोर्ट देखने के लिए टैप करें।'
+              : 'Your daily business summary is ready. Tap to view reports.';
 
           var target = DateTime(now.year, now.month, now.day, 20, 0); // 8:00 PM
           if (target.isBefore(now)) {
@@ -1035,16 +1005,12 @@ class NotificationService {
 
         // 2. Weekly summary
         if (prefs[NotificationCategories.weeklySummary] == true) {
-          final weekCollectedPaise = weekPayments.fold<int>(
-            0,
-            (sum, p) => sum + p.amountPaise,
-          );
           final title = '$bizPrefix${trLang('Weekly Summary', lang)}';
           final body = lang == 'te'
-              ? 'ఈ వారం వసూళ్లు: ${_rupees(weekCollectedPaise)} · ${weekInvoices.length} ఇన్‌వాయిస్‌లు'
+              ? 'మీ వారపు వ్యాపార సారాంశం సిద్ధంగా ఉంది. నివేదికలను చూడటానికి నొక్కండి.'
               : lang == 'hi'
-              ? 'इस सप्ताह का संग्रह: ${_rupees(weekCollectedPaise)} · ${weekInvoices.length} चालान'
-              : 'Week collections: ${_rupees(weekCollectedPaise)} · ${weekInvoices.length} invoices';
+              ? 'आपका साप्ताहिक व्यापार सारांश तैयार है। रिपोर्ट देखने के लिए टैप करें।'
+              : 'Your weekly business summary is ready. Tap to view reports.';
 
           var daysUntilSunday = (DateTime.sunday - now.weekday) % 7;
           if (daysUntilSunday == 0 && now.hour >= 20) {
@@ -1094,16 +1060,12 @@ class NotificationService {
 
         // 3. Monthly summary
         if (prefs[NotificationCategories.monthlySummary] == true) {
-          final monthCollectedPaise = monthPayments.fold<int>(
-            0,
-            (sum, p) => sum + p.amountPaise,
-          );
           final title = '$bizPrefix${trLang('Monthly Performance', lang)}';
           final body = lang == 'te'
-              ? 'ఈ నెల వసూళ్లు: ${_rupees(monthCollectedPaise)} · ${monthInvoices.length} ఇన్‌వాయిస్‌లు'
+              ? 'మీ నెలవారీ వ్యాపార సారాంశం సిద్ధంగా ఉంది. నివేదికలను చూడటానికి నొక్కండి.'
               : lang == 'hi'
-              ? 'इस महीने का संग्रह: ${_rupees(monthCollectedPaise)} · ${monthInvoices.length} चालान'
-              : 'Month collections: ${_rupees(monthCollectedPaise)} · ${monthInvoices.length} invoices';
+              ? 'आपका मासिक व्यापार सारांश तैयार है। रिपोर्ट देखने के लिए टैप करें।'
+              : 'Your monthly business summary is ready. Tap to view reports.';
 
           final nextMonth = now.month == 12 ? 1 : now.month + 1;
           final nextYear = now.month == 12 ? now.year + 1 : now.year;

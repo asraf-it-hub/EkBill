@@ -113,7 +113,30 @@ class SyncWorker {
     }
   }
 
+  Future<void>? _restoreInFlight;
+
   Future<void> restoreAccount({
+    String? expectedUserId,
+    bool cloudFetch = true,
+  }) async {
+    if (_restoreInFlight != null) {
+      return _restoreInFlight;
+    }
+    final future = _restoreAccountInternal(
+      expectedUserId: expectedUserId,
+      cloudFetch: cloudFetch,
+    );
+    _restoreInFlight = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_restoreInFlight, future)) {
+        _restoreInFlight = null;
+      }
+    }
+  }
+
+  Future<void> _restoreAccountInternal({
     String? expectedUserId,
     bool cloudFetch = true,
   }) async {
@@ -261,7 +284,10 @@ class SyncWorker {
               .eq('owner_id', user.id);
           List<dynamic> receiptList = const [];
           try {
-            receiptList = await _client.from('paper_receipts').select();
+            receiptList = await _client
+                .from('paper_receipts')
+                .select()
+                .eq('owner_id', user.id);
           } catch (_) {
             // Paper-receipt restoration is optional for older deployments.
             // Never discard core account/business restoration because that
@@ -566,9 +592,9 @@ class SyncWorker {
         final businessIds = localActiveBusinesses.map((b) => b.id).toList();
 
         if (businessIds.isEmpty) {
-          final sessions = await _database
-              .select(_database.localSessions)
-              .get();
+          final sessions = await (_database.select(
+            _database.localSessions,
+          )..where((s) => s.accountId.equals(user.id))).get();
           if (sessions.isEmpty) {
             await _database
                 .into(_database.localSessions)
@@ -579,7 +605,7 @@ class SyncWorker {
                     localeCode: const Value('en'),
                     updatedAt: now,
                   ),
-                );
+                ).timeout(const Duration(seconds: 20));
           } else {
             final keep = sessions.first;
             await (_database.update(
@@ -630,7 +656,7 @@ class SyncWorker {
                       getDateOpt(row, 'deleted_at', 'deletedAt'),
                     ),
                   ),
-                );
+                ).timeout(const Duration(seconds: 20));
           }
           final invoices = allInvoices
               .where(
@@ -708,7 +734,7 @@ class SyncWorker {
                       getDateOpt(row, 'deleted_at', 'deletedAt'),
                     ),
                   ),
-                );
+                ).timeout(const Duration(seconds: 20));
           }
           final items = allItems.where(
             (r) =>
@@ -752,7 +778,7 @@ class SyncWorker {
                     ),
                     sortOrder: getInt(row, 'sort_order', 'sortOrder'),
                   ),
-                );
+                ).timeout(const Duration(seconds: 20));
           }
           // Remove local line items that no longer exist in the authoritative
           // cloud invoice, but only for invoices without pending local edits.
@@ -807,7 +833,7 @@ class SyncWorker {
                       getDateOpt(row, 'deleted_at', 'deletedAt'),
                     ),
                   ),
-                );
+                ).timeout(const Duration(seconds: 20));
           }
           // Reconcile the denormalized invoice counter against active payment
           // rows after cloud restore. This repairs older or partially synced
@@ -874,7 +900,7 @@ class SyncWorker {
                       getDateOpt(row, 'deleted_at', 'deletedAt'),
                     ),
                   ),
-                );
+                ).timeout(const Duration(seconds: 20));
           }
           final expenses = allExpenses.where(
             (r) => getVal(r, 'business_id', 'businessId') == businessId,
@@ -906,7 +932,7 @@ class SyncWorker {
                       getDateOpt(row, 'deleted_at', 'deletedAt'),
                     ),
                   ),
-                );
+                ).timeout(const Duration(seconds: 20));
           }
           final paperReceipts = allPaperReceipts.where(
             (r) => getVal(r, 'business_id', 'businessId') == businessId,
@@ -960,7 +986,7 @@ class SyncWorker {
                       getDateOpt(row, 'deleted_at', 'deletedAt'),
                     ),
                   ),
-                );
+                ).timeout(const Duration(seconds: 20));
           }
         }
         final preferredLanguage = localActiveBusinesses.first.preferredLanguage;
@@ -1126,7 +1152,7 @@ class SyncWorker {
                 result = await _client.functions.invoke(
                   'sync',
                   body: {'deviceId': deviceId, 'operations': payload},
-                );
+                ).timeout(const Duration(seconds: 20));
                 if (result.status == 200 &&
                     result.data is Map &&
                     (result.data as Map).containsKey(
@@ -1183,7 +1209,7 @@ class SyncWorker {
                   operation.id,
                   reason,
                   permanent: !_isTransientFailureReason(reason),
-                );
+                ).timeout(const Duration(seconds: 20));
               }
             }
           }
@@ -1202,7 +1228,7 @@ class SyncWorker {
                     'p_device_id': deviceId,
                     'p_operation': opPayload,
                   },
-                );
+                ).timeout(const Duration(seconds: 20));
                 hadCloudResponse = true;
                 if (rpcRes is Map && rpcRes['acknowledged'] == true) {
                   await _markSynced(operation.id);
@@ -1217,12 +1243,13 @@ class SyncWorker {
                       operation.id,
                       reason,
                       permanent: !_isTransientFailureReason(reason),
-                    );
+                    ).timeout(const Duration(seconds: 20));
                   }
                 }
               } catch (error) {
                 // RPC failed due to network outage or permissions; keep pending to retry
                 transportFailure = true;
+                break;
               }
             }
           }
@@ -1303,9 +1330,11 @@ class SyncWorker {
       await (_database.update(
         _database.syncOperations,
       )..where((row) => row.id.equals(operation.id))).write(
-        const SyncOperationsCompanion(
-          status: Value('pending'),
-          attemptCount: Value(0),
+        SyncOperationsCompanion(
+          status: const Value('pending'),
+          attemptCount: (force || isTransient)
+              ? const Value(0)
+              : const Value.absent(),
         ),
       );
     }

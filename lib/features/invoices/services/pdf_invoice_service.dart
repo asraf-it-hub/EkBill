@@ -78,6 +78,10 @@ class PdfInvoiceService {
         if (cachedBiz.existsSync()) {
           return pw.MemoryImage(await cachedBiz.readAsBytes());
         }
+        final cachedRoot = File('${appDir.path}/$name');
+        if (cachedRoot.existsSync()) {
+          return pw.MemoryImage(await cachedRoot.readAsBytes());
+        }
         final cachedReceipt = File('${appDir.path}/receipts/$name');
         if (cachedReceipt.existsSync()) {
           return pw.MemoryImage(await cachedReceipt.readAsBytes());
@@ -234,7 +238,10 @@ class PdfInvoiceService {
 
     // Load UPI QR image if present locally or as Base64 data URI
     const pw.MemoryImage? qrImage = null;
-    final upiUrl = (business.upiId != null && business.upiId!.trim().isNotEmpty)
+    final upiUrl =
+        (!isFullyPaid &&
+            business.upiId != null &&
+            business.upiId!.trim().isNotEmpty)
         ? 'upi://pay?pa=${Uri.encodeComponent(business.upiId!.trim())}&pn=${Uri.encodeComponent(business.upiName?.trim().isNotEmpty == true ? business.upiName!.trim() : business.name)}&cu=INR${balance > 0 ? '&am=${(balance / 100).toStringAsFixed(2)}' : ''}'
         : null;
 
@@ -557,10 +564,11 @@ class PdfInvoiceService {
                     pw.SizedBox(height: 4),
                     customerNameWidget,
                     pw.SizedBox(height: 2),
-                    pw.Text(
-                      'Phone: ${customer.phone}',
-                      style: pw.TextStyle(fontSize: 9, color: subtleText),
-                    ),
+                    if (customer.phone.trim().isNotEmpty)
+                      pw.Text(
+                        'Phone: ${customer.phone}',
+                        style: pw.TextStyle(fontSize: 9, color: subtleText),
+                      ),
                     if (customer.email != null &&
                         customer.email!.trim().isNotEmpty) ...[
                       pw.SizedBox(height: 2),
@@ -998,7 +1006,10 @@ class PdfInvoiceService {
       contactDetails.add(business.website!.trim());
     }
 
-    final upiUrl = (business.upiId != null && business.upiId!.trim().isNotEmpty)
+    final upiUrl =
+        (!isFullyPaid &&
+            business.upiId != null &&
+            business.upiId!.trim().isNotEmpty)
         ? 'upi://pay?pa=${Uri.encodeComponent(business.upiId!.trim())}&pn=${Uri.encodeComponent(business.upiName?.trim().isNotEmpty == true ? business.upiName!.trim() : business.name)}&cu=INR${balance > 0 ? '&am=${(balance / 100).toStringAsFixed(2)}' : ''}'
         : null;
 

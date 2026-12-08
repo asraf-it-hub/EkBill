@@ -354,6 +354,6 @@ begin
 end;
 $$;
 
-revoke execute on function public.delete_user_account() from public, anon, authenticated;
-grant execute on function public.delete_user_account() to service_role;
+revoke execute on function public.delete_user_account() from public, anon;
+grant execute on function public.delete_user_account() to authenticated, service_role;
 notify pgrst, 'reload schema';

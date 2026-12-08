@@ -33,14 +33,22 @@ Future<void> main() async {
       return true;
     };
   } catch (e, st) {
-    debugPrint('Firebase/Crashlytics init skipped: $e\n$st');
+    if (kDebugMode) {
+      debugPrint('Firebase/Crashlytics init skipped: $e\n$st');
+    }
   }
 
   if (AppEnvironment.cloudConfigured) {
-    await Supabase.initialize(
-      url: AppEnvironment.supabaseUrl,
-      publishableKey: AppEnvironment.supabasePublishableKey,
-    );
+    try {
+      await Supabase.initialize(
+        url: AppEnvironment.supabaseUrl,
+        publishableKey: AppEnvironment.supabasePublishableKey,
+      );
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('Supabase init skipped: $e\n$st');
+      }
+    }
   }
   runApp(const ProviderScope(child: OneBillApp()));
 }

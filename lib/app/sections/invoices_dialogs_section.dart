@@ -327,7 +327,15 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
                 entry.businessId.equals(businessId),
               ]),
             ))
-            .getSingle();
+            .getSingleOrNull() ??
+        Customer(
+          id: invoice.customerId,
+          businessId: businessId,
+          name: 'Customer',
+          phone: '',
+          createdAt: invoice.createdAt,
+          updatedAt: invoice.updatedAt,
+        );
     final items = await (database.select(
       database.invoiceItems,
     )..where((entry) => entry.invoiceId.equals(invoice.id))).get();
@@ -2934,7 +2942,11 @@ class _CreateInvoiceSheetState extends ConsumerState<_CreateInvoiceSheet> {
     final selected = await showDatePicker(
       context: context,
       initialDate: _dueAt ?? DateTime.now(),
-      firstDate: DateTime(2000),
+      firstDate: DateTime(
+        DateTime.now().year,
+        DateTime.now().month,
+        DateTime.now().day,
+      ),
       lastDate: DateTime(2100),
     );
     if (selected != null && mounted) setState(() => _dueAt = selected);
@@ -3498,7 +3510,11 @@ class _InvoiceItemDraft {
 
   int get quantityMilliunits => _parseQuantityMilliunits(quantity.text);
   int get lineTotalPaise =>
-      quantityMilliunits * _tryParseRupees(unitPrice.text) ~/ 1000;
+      ((BigInt.from(quantityMilliunits) *
+                  BigInt.from(_tryParseRupees(unitPrice.text)) +
+              BigInt.from(500)) ~/
+          BigInt.from(1000))
+          .toInt();
   InvoiceLineInput toInput() => InvoiceLineInput(
     description: description.text,
     quantityMilliunits: quantityMilliunits,

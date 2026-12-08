@@ -1137,9 +1137,12 @@ class BackupService {
           var imageAvailable = false;
           if (imageBase64 != null && imageBase64.isNotEmpty) {
             try {
+              final cleanBase64 = imageBase64.contains(',')
+                  ? imageBase64.split(',').last
+                  : imageBase64;
               await File(
                 imagePath,
-              ).writeAsBytes(base64Decode(imageBase64), flush: true);
+              ).writeAsBytes(base64Decode(cleanBase64), flush: true);
               imageAvailable = true;
             } catch (_) {}
           }
