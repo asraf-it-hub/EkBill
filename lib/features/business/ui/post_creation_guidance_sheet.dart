@@ -93,7 +93,7 @@ class PostCreationGuidanceSheet extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                tr(context, 'Add a few business details so OneBill can automatically include them on your invoices, receipts, and UPI payment requests.'),
+                tr(context, 'Add a few business details so EkBill can automatically include them on your invoices, receipts, and UPI payment requests.'),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

@@ -1,4 +1,4 @@
--- OneBill Paper Receipts Schema and Sync Migration
+-- EkBill Paper Receipts Schema and Sync Migration
 
 create table if not exists public.paper_receipts (
   id uuid primary key,

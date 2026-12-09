@@ -1,4 +1,4 @@
-/// Cloud boundary for OneBill's local-first synchronization.
+/// Cloud boundary for EkBill's local-first synchronization.
 ///
 /// The concrete Supabase implementation is added only after the team supplies
 /// its project configuration. Repositories must continue to save locally when

@@ -1,4 +1,4 @@
-# OneBill cloud synchronization contract
+# EkBill cloud synchronization contract
 
 ## Purpose
 
@@ -40,7 +40,7 @@ Mutation payloads contain full snapshots. Mutable updates and archive operations
 
 ## Deployment prerequisites
 
-1. Create or connect a Supabase project owned by the OneBill team.
+1. Create or connect a Supabase project owned by the EkBill team.
 2. Apply `supabase/migrations/202608250001_onebill_sync.sql`.
 3. Deploy an authenticated sync endpoint/RPC that enforces the contract above.
 4. Provide only the project URL and anon key to the Android build configuration.

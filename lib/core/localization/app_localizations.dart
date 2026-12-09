@@ -61,9 +61,9 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'आपका स्थानीय डेटा सुरक्षित है, लेकिन इसे लोड नहीं किया जा सका।',
     'te': 'మీ స్థానిక డేటా సురక్షితంగా ఉంది, కానీ దానిని లోడ్ చేయడం సాధ్యం కాలేదు.',
   },
-  'OneBill works offline first': {
-    'hi': 'वनबिल पहले ऑफलाइन काम करता है',
-    'te': 'వన్ బిల్ ముందుగా ఆఫ్‌లైన్‌లో పనిచేస్తుంది',
+  'EkBill works offline first': {
+    'hi': 'EkBill पहले ऑफलाइन काम करता है',
+    'te': 'EkBill ముందుగా ఆఫ్‌లైన్‌లో పనిచేస్తుంది',
   },
   'Your work is saved on this phone immediately.': {
     'hi': 'आपका काम तुरंत इस फ़ोन में सहेजा जाता है।',
@@ -114,9 +114,9 @@ final Map<String, Map<String, String>> appTranslations = {
   'Failed changes': {'hi': 'असफल बदलाव', 'te': 'విఫలమైన మార్పులు'},
   'Permanent failures': {'hi': 'स्थायी विफलताएं', 'te': 'శాశ్వత వైఫల్యాలు'},
   'Backup pending': {'hi': 'बैकअप लंबित', 'te': 'బ్యాకప్ పెండింగ్‌లో ఉంది'},
-  'Contact OneBill support': {
-    'hi': 'वनबिल सहायता से संपर्क करें',
-    'te': 'వన్ బిల్ మద్దతును సంప్రదించండి',
+  'Contact EkBill support': {
+    'hi': 'EkBill सहायता से संपर्क करें',
+    'te': 'EkBill మద్దతును సంప్రదించండి',
   },
   'Support email': {'hi': 'सहायता ईमेल', 'te': 'మద్దతు ఇమెయిల్'},
   'View app, database, account, and sync details': {
@@ -137,9 +137,9 @@ final Map<String, Map<String, String>> appTranslations = {
   'Day Total': {'hi': 'दिन का कुल', 'te': 'రోజు మొత్తం'},
 
   // Notification Test & Feedback
-  'OneBill Notifications': {
-    'hi': 'वनबिल सूचनाएं',
-    'te': 'వన్ బిల్ నోటిఫికేషన్‌లు',
+  'EkBill Notifications': {
+    'hi': 'EkBill सूचनाएं',
+    'te': 'EkBill నోటిఫికేషన్‌లు',
   },
   'Notification system is working properly.': {
     'hi': 'अधिसूचना प्रणाली ठीक से काम कर रही है।',
@@ -151,10 +151,10 @@ final Map<String, Map<String, String>> appTranslations = {
   },
   'View Status': {'hi': 'स्थिति देखें', 'te': 'స్థితిని చూడండి'},
   'Forgot PIN?': {'hi': 'पिन भूल गए?', 'te': 'PIN మర్చిపోయారా?'},
-  'Open OneBill': {'hi': 'वनबिल खोलें', 'te': 'వన్ బిల్ తెరవండి'},
-  'Stay Updated with OneBill': {
-    'hi': 'वनबिल के साथ अपडेट रहें',
-    'te': 'వన్ బిల్‌తో అప్‌డేట్‌గా ఉండండి',
+  'Open EkBill': {'hi': 'EkBill खोलें', 'te': 'EkBill తెరవండి'},
+  'Stay Updated with EkBill': {
+    'hi': 'EkBill के साथ अपडेट रहें',
+    'te': 'EkBill‌తో అప్‌డేట్‌గా ఉండండి',
   },
   'Notifications are Disabled': {
     'hi': 'अधिसूचनाएं अक्षम हैं',
@@ -223,9 +223,9 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'पासवर्ड रीसेट निर्देश आपके ईमेल पते पर भेज दिए गए हैं।',
     'te': 'పాస్‌వర్డ్ రీసెట్ సూచనలు మీ ఇమెయిల్ చిరునామాకు పంపబడ్డాయి.',
   },
-  'Account created successfully! Welcome to OneBill.': {
-    'hi': 'खाता सफलतापूर्वक बनाया गया! वनबिल में आपका स्वागत है।',
-    'te': 'ఖాతా విజయవంతంగా సృష్టించబడింది! వన్ బిల్ కు స్వాగతం.',
+  'Account created successfully! Welcome to EkBill.': {
+    'hi': 'खाता सफलतापूर्वक बनाया गया! EkBill में आपका स्वागत है।',
+    'te': 'ఖాతా విజయవంతంగా సృష్టించబడింది! EkBill కు స్వాగతం.',
   },
 
   // Notification System Translations
@@ -284,9 +284,9 @@ final Map<String, Map<String, String>> appTranslations = {
     'te': 'కస్టమర్ పూర్తిగా చెల్లించారు',
   },
   'Sync completed': {'hi': 'सिंक पूर्ण हुआ', 'te': 'సింక్ పూర్తయింది'},
-  'Important OneBill alerts': {
-    'hi': 'महत्वपूर्ण वनबिल अलर्ट',
-    'te': 'ముఖ్యమైన వన్ బిల్ హెచ్చరికలు',
+  'Important EkBill alerts': {
+    'hi': 'महत्वपूर्ण EkBill अलर्ट',
+    'te': 'ముఖ్యమైన EkBill హెచ్చరికలు',
   },
   'Announcements': {'hi': 'घोषणाएं', 'te': 'ప్రకటనలు'},
   'Invoice': {'hi': 'चालान', 'te': 'ఇన్‌వాయిస్'},
@@ -316,13 +316,13 @@ final Map<String, Map<String, String>> appTranslations = {
   },
 
   // Auth & Password Reset Localization
-  'Sign in to OneBill': {
-    'hi': 'वनबिल में साइन इन करें',
-    'te': 'వన్ బిల్‌కి సైన్ ఇన్ చేయండి',
+  'Sign in to EkBill': {
+    'hi': 'EkBill में साइन इन करें',
+    'te': 'EkBill‌కి సైన్ ఇన్ చేయండి',
   },
-  'Create your OneBill account': {
-    'hi': 'अपना वनबिल खाता बनाएं',
-    'te': 'మీ వన్ బిల్ ఖాతాను సృష్టించండి',
+  'Create your EkBill account': {
+    'hi': 'अपना EkBill खाता बनाएं',
+    'te': 'మీ EkBill ఖాతాను సృష్టించండి',
   },
   'Your business data stays available offline after setup.': {
     'hi': 'सेटअप के बाद आपका व्यावसायिक डेटा ऑफ़लाइन उपलब्ध रहता है।',
@@ -340,9 +340,9 @@ final Map<String, Map<String, String>> appTranslations = {
   },
   'Sign in': {'hi': 'साइन इन करें', 'te': 'సైన్ ఇన్ చేయండి'},
   'Create account': {'hi': 'खाता बनाएं', 'te': 'ఖాతాను సృష్టించండి'},
-  'New to OneBill? Create an account': {
-    'hi': 'वनबिल में नए हैं? खाता बनाएं',
-    'te': 'వన్ బిల్‌కి కొత్తవారా? ఖాతాను సృష్టించండి',
+  'New to EkBill? Create an account': {
+    'hi': 'EkBill में नए हैं? खाता बनाएं',
+    'te': 'EkBill‌కి కొత్తవారా? ఖాతాను సృష్టించండి',
   },
   'Already have an account? Sign in': {
     'hi': 'क्या आपके पास पहले से खाता है? साइन इन करें',
@@ -377,9 +377,9 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'अपना पासवर्ड रीसेट करें',
     'te': 'మీ పాస్‌వర్డ్‌ను రీసెట్ చేయండి',
   },
-  'Enter a new password for your OneBill account.': {
-    'hi': 'अपने वनबिल खाते के लिए एक नया पासवर्ड दर्ज करें।',
-    'te': 'మీ వన్ బిల్ ఖాతా కోసం కొత్త పాస్‌వర్డ్‌ను నమోదు చేయండి.',
+  'Enter a new password for your EkBill account.': {
+    'hi': 'अपने EkBill खाते के लिए एक नया पासवर्ड दर्ज करें।',
+    'te': 'మీ EkBill ఖాతా కోసం కొత్త పాస్‌వర్డ్‌ను నమోదు చేయండి.',
   },
   'This password reset link has expired or has already been used.': {
     'hi':
@@ -483,11 +483,11 @@ final Map<String, Map<String, String>> appTranslations = {
         'రీసెట్ ఇమెయిల్‌ను పంపలేకపోయాము. దయచేసి డాష్‌బోర్డ్‌లో మీ సూపర్‌బేస్ SMTP సెట్టింగ్‌లను తనిఖీ చేయండి.',
   },
   'No account found': {'hi': 'खाता नहीं मिला', 'te': 'ఖాతా కనుగొనబడలేదు'},
-  'We couldn\'t find a OneBill account with this email address. Please check your email or create a new account.': {
+  'We couldn\'t find a EkBill account with this email address. Please check your email or create a new account.': {
     'hi':
-        'हमें इस ईमेल पते वाला कोई वनबिल खाता नहीं मिला। कृपया अपना ईमेल जांचें या नया खाता बनाएं।',
+        'हमें इस ईमेल पते वाला कोई EkBill खाता नहीं मिला। कृपया अपना ईमेल जांचें या नया खाता बनाएं।',
     'te':
-        'ఈ ఇమెయిల్ చిరునామాతో మాకు వన్ బిల్ ఖాతా కనుగొనబడలేదు. దయచేసి మీ ఇమెయిల్‌ను తనిఖీ చేయండి లేదా కొత్త ఖాతాను సృష్టించండి.',
+        'ఈ ఇమెయిల్ చిరునామాతో మాకు EkBill ఖాతా కనుగొనబడలేదు. దయచేసి మీ ఇమెయిల్‌ను తనిఖీ చేయండి లేదా కొత్త ఖాతాను సృష్టించండి.',
   },
   'The password you entered is incorrect. Please try again.': {
     'hi': 'आपके द्वारा दर्ज किया गया पासवर्ड गलत है। कृपया पुनः प्रयास करें।',
@@ -653,11 +653,11 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'व्यावसायिक प्रोफ़ाइल सेटअप',
     'te': 'వ్యాపార ప్రొఫైల్ సెటప్',
   },
-  'Add a few business details so OneBill can automatically include them on your invoices, receipts, and UPI payment requests.': {
+  'Add a few business details so EkBill can automatically include them on your invoices, receipts, and UPI payment requests.': {
     'hi':
-        'कुछ व्यावसायिक विवरण जोड़ें ताकि वनबिल उन्हें स्वचालित रूप से आपके चालान, रसीद और यूपीआई अनुरोधों पर शामिल कर सके।',
+        'कुछ व्यावसायिक विवरण जोड़ें ताकि EkBill उन्हें स्वचालित रूप से आपके चालान, रसीद और यूपीआई अनुरोधों पर शामिल कर सके।',
     'te':
-        'కొన్ని వ్యాపార వివరాలను జోడించండి, తద్వారా వన్ బిల్ మీ ఇన్‌వాయిస్‌లు, రసీదులు మరియు UPI చెల్లింపు అభ్యర్థనలలో వాటిని ఆటోమేటిక్‌గా చేర్చగలదు.',
+        'కొన్ని వ్యాపార వివరాలను జోడించండి, తద్వారా EkBill మీ ఇన్‌వాయిస్‌లు, రసీదులు మరియు UPI చెల్లింపు అభ్యర్థనలలో వాటిని ఆటోమేటిక్‌గా చేర్చగలదు.',
   },
   'Business Profile Status': {
     'hi': 'व्यावसायिक प्रोफ़ाइल स्थिति',
@@ -750,13 +750,13 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'अपना पासवर्ड रीसेट करें',
     'te': 'మీ పాస్‌వర్డ్‌ను రీసెట్ చేయండి',
   },
-  'Enter a new password for your OneBill account.': {
-    'hi': 'अपने OneBill खाते के लिए एक नया पासवर्ड दर्ज करें।',
-    'te': 'మీ OneBill ఖాతా కోసం కొత్త పాస్‌వర్డ్‌ను నమోదు చేయండి.',
+  'Enter a new password for your EkBill account.': {
+    'hi': 'अपने EkBill खाते के लिए एक नया पासवर्ड दर्ज करें।',
+    'te': 'మీ EkBill ఖాతా కోసం కొత్త పాస్‌వర్డ్‌ను నమోదు చేయండి.',
   },
-  'Generated by OneBill': {
-    'hi': 'OneBill द्वारा जनरेट किया गया',
-    'te': 'OneBill ద్వారా రూపొందించబడింది',
+  'Generated by EkBill': {
+    'hi': 'EkBill द्वारा जनरेट किया गया',
+    'te': 'EkBill ద్వారా రూపొందించబడింది',
   },
   'Password reset email sent!': {
     'hi': 'पासवर्ड रीसेट ईमेल भेजा गया!',
@@ -930,9 +930,9 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'कृपया पहले एक सक्रिय व्यवसाय चुनें।',
     'te': 'దయచేసి మొదట క్రియాశీల వ్యాపారాన్ని ఎంచుకోండి.',
   },
-  'Press back again to exit OneBill': {
-    'hi': 'OneBill से बाहर निकलने के लिए फिर से वापस दबाएं',
-    'te': 'OneBill నుండి నిష్క్రమించడానికి మళ్లీ వెనుకకు నొక్కండి',
+  'Press back again to exit EkBill': {
+    'hi': 'EkBill से बाहर निकलने के लिए फिर से वापस दबाएं',
+    'te': 'EkBill నుండి నిష్క్రమించడానికి మళ్లీ వెనుకకు నొక్కండి',
   },
   'Enter an amount greater than zero.': {
     'hi': 'शून्य से अधिक राशि दर्ज करें।',
@@ -1628,9 +1628,9 @@ final Map<String, Map<String, String>> appTranslations = {
     'te': 'డేటాను ఉంచి సైన్ అవుట్ చేయండి',
   },
   'Syncing...': {'hi': 'सिंक हो रहा है...', 'te': 'సింక్ అవుతోంది...'},
-  'Authenticate to unlock OneBill': {
-    'hi': 'वनबिल को अनलॉक करने के लिए प्रमाणित करें',
-    'te': 'వన్ బిల్ అన్‌లాక్ చేయడానికి ధృవీకరించండి',
+  'Authenticate to unlock EkBill': {
+    'hi': 'EkBill को अनलॉक करने के लिए प्रमाणित करें',
+    'te': 'EkBill అన్‌లాక్ చేయడానికి ధృవీకరించండి',
   },
   'Enter a valid phone number (7 to 15 digits).': {
     'hi': 'एक मान्य फ़ोन नंबर दर्ज करें (7 से 15 अंक)।',
@@ -2028,9 +2028,9 @@ final Map<String, Map<String, String>> appTranslations = {
   'Daily summary': {'hi': 'दैनिक सारांश', 'te': 'రోజువారీ సారాంశం'},
   'Weekly summary': {'hi': 'साप्ताहिक सारांश', 'te': 'వారపు సారాంశం'},
   'Monthly summary': {'hi': 'मासिक सारांश', 'te': 'నెలవారీ సారాంశం'},
-  'Important OneBill alerts': {
-    'hi': 'महत्वपूर्ण वनबिल अलर्ट',
-    'te': 'ముఖ్యమైన వన్ బిల్ హెచ్చరికలు',
+  'Important EkBill alerts': {
+    'hi': 'महत्वपूर्ण EkBill अलर्ट',
+    'te': 'ముఖ్యమైన EkBill హెచ్చరికలు',
   },
   'Announcements': {'hi': 'घोषणाएं', 'te': 'ప్రకటనలు'},
   'Notification Preview': {
@@ -2077,9 +2077,9 @@ final Map<String, Map<String, String>> appTranslations = {
   'Email (optional)': {'hi': 'ईमेल (वैकल्पिक)', 'te': 'ఇమెయిల్ (ఐచ్ఛికం)'},
   'Notes (optional)': {'hi': 'नोट्स (वैकल्पिक)', 'te': 'గమనికలు (ఐచ్ఛికం)'},
   'Save customer': {'hi': 'ग्राहक सहेजें', 'te': 'కస్టమర్‌ను సేవ్ చేయండి'},
-  'Welcome to OneBill': {
-    'hi': 'वनबिल में आपका स्वागत है',
-    'te': 'వన్ బిల్ కు స్వాగతం',
+  'Welcome to EkBill': {
+    'hi': 'EkBill में आपका स्वागत है',
+    'te': 'EkBill కు స్వాగతం',
   },
   'Create your first business. Your information is saved on this device and works offline.': {
     'hi':
@@ -2145,9 +2145,9 @@ final Map<String, Map<String, String>> appTranslations = {
         'బయోమెట్రిక్ ప్రాథమిక అన్‌లాక్ పద్ధతిగా ఉంటుంది. మీ పిన్ ప్రత్యామ్నాయంగా అందుబాటులో ఉంటుంది.',
   },
   'Enable': {'hi': 'सक्षम करें', 'te': 'ప్రారంభించండి'},
-  'Secure OneBill': {
-    'hi': 'वनबिल को सुरक्षित करें',
-    'te': 'వన్ బిల్ ను సురక్షితం చేయండి',
+  'Secure EkBill': {
+    'hi': 'EkBill को सुरक्षित करें',
+    'te': 'EkBill ను సురక్షితం చేయండి',
   },
   'Change PIN': {'hi': 'पिन बदलें', 'te': 'పిన్ మార్చండి'},
   'Choose a secure 4–6 digit PIN for offline unlock.': {
@@ -2173,9 +2173,9 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'अपने पिन की पुष्टि करें',
     'te': 'మీ పిన్‌ను నిర్ధారించండి',
   },
-  'Unlock OneBill': {
-    'hi': 'वनबिल को अनलॉक करें',
-    'te': 'వన్ బిల్ ను అన్‌లాక్ చేయండి',
+  'Unlock EkBill': {
+    'hi': 'EkBill को अनलॉक करें',
+    'te': 'EkBill ను అన్‌లాక్ చేయండి',
   },
   'Enter PIN': {'hi': 'पिन दर्ज करें', 'te': 'పిన్ నమోదు చేయండి'},
   'Unlock with PIN': {
@@ -2194,9 +2194,9 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'साइन आउट करने के लिए प्रमाणित करें',
     'te': 'సైన్ అవుట్ చేయడానికి ధృవీకరించండి',
   },
-  'Confirm identity to sign out of OneBill': {
-    'hi': 'वनबिल से साइन आउट करने के लिए अपनी पहचान की पुष्टि करें',
-    'te': 'వన్ బిల్ నుండి సైన్ అవుట్ చేయడానికి మీ గుర్తింపును నిర్ధారించండి',
+  'Confirm identity to sign out of EkBill': {
+    'hi': 'EkBill से साइन आउट करने के लिए अपनी पहचान की पुष्टि करें',
+    'te': 'EkBill నుండి సైన్ అవుట్ చేయడానికి మీ గుర్తింపును నిర్ధారించండి',
   },
   'Sign out cancelled': {
     'hi': 'साइन आउट रद्द किया गया',
@@ -2234,11 +2234,11 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'स्थायी खाता और डेटा निष्कासन',
     'te': 'శాశ్వత ఖాతా మరియు డేటా తొలగింపు',
   },
-  'You are about to permanently delete your OneBill account and the data associated with it.': {
+  'You are about to permanently delete your EkBill account and the data associated with it.': {
     'hi':
-        'आप अपना वनबिल खाता और उससे संबंधित डेटा स्थायी रूप से हटाने जा रहे हैं।',
+        'आप अपना EkBill खाता और उससे संबंधित डेटा स्थायी रूप से हटाने जा रहे हैं।',
     'te':
-        'మీరు మీ వన్ బిల్ ఖాతాను మరియు దాని అనుబంధ డేటాను శాశ్వతంగా తొలగించబోతున్నారు.',
+        'మీరు మీ EkBill ఖాతాను మరియు దాని అనుబంధ డేటాను శాశ్వతంగా తొలగించబోతున్నారు.',
   },
   'This will permanently delete:': {
     'hi': 'यह स्थायी रूप से हटा देगा:',
@@ -2299,9 +2299,9 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'खाता सफलतापूर्वक हटा दिया गया',
     'te': 'ఖాతా విజయవంతంగా తొలగించబడింది',
   },
-  'Your OneBill account was deleted': {
-    'hi': 'आपका OneBill खाता हटा दिया गया है',
-    'te': 'మీ OneBill ఖాతా తొలగించబడింది',
+  'Your EkBill account was deleted': {
+    'hi': 'आपका EkBill खाता हटा दिया गया है',
+    'te': 'మీ EkBill ఖాతా తొలగించబడింది',
   },
   'The account and its associated cloud data are no longer available. Your device data has been removed from this account.': {
     'hi':
@@ -2351,10 +2351,10 @@ final Map<String, Map<String, String>> appTranslations = {
     'te':
         'అన్ని కస్టమర్‌లు, ఇన్‌వాయిస్‌లు మరియు అకౌంటింగ్ రికార్డులను ఎగుమతి చేయండి',
   },
-  'Restore data from a previously exported OneBill backup file': {
-    'hi': 'पहले निर्यात की गई वनबिल बैकअप फ़ाइल से डेटा पुनर्स्थापित करें',
+  'Restore data from a previously exported EkBill backup file': {
+    'hi': 'पहले निर्यात की गई EkBill बैकअप फ़ाइल से डेटा पुनर्स्थापित करें',
     'te':
-        'గతంలో ఎగుమతి చేసిన వన్‌బిల్ బ్యాకప్ ఫైల్ నుండి డేటాను పునరుద్ధరించండి',
+        'గతంలో ఎగుమతి చేసిన EkBill బ్యాకప్ ఫైల్ నుండి డేటాను పునరుద్ధరించండి',
   },
   'Exporting backup...': {
     'hi': 'बैकअप निर्यात किया जा रहा है...',
@@ -2489,9 +2489,9 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'यदि इस ईमेल का पासवर्ड खाता मौजूद है, तो रीसेट लिंक भेजा गया है। स्पैम जांचें, या Google से साइन अप किया हो तो Google से साइन इन करें।',
     'te': 'ఈ ఇమెయిల్‌కు పాస్‌వర్డ్ ఖాతా ఉంటే రీసెట్ లింక్ పంపబడింది. స్పామ్ చెక్ చేయండి, లేదా Googleతో సైన్ అప్ చేసి ఉంటే Googleతో సైన్ ఇన్ చేయండి.',
   },
-  'Are you sure you want to sign out of your OneBill account?': {
-    'hi': 'क्या आप वाकई अपने OneBill खाते से साइन आउट करना चाहते हैं?',
-    'te': 'మీరు ఖచ్చితంగా మీ OneBill ఖాతా నుండి సైన్ అవుట్ చేయాలనుకుంటున్నారా?',
+  'Are you sure you want to sign out of your EkBill account?': {
+    'hi': 'क्या आप वाकई अपने EkBill खाते से साइन आउट करना चाहते हैं?',
+    'te': 'మీరు ఖచ్చితంగా మీ EkBill ఖాతా నుండి సైన్ అవుట్ చేయాలనుకుంటున్నారా?',
   },
   'Sign Out': {
     'hi': 'साइन आउट',

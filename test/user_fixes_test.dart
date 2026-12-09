@@ -39,7 +39,7 @@ void main() {
       final bizId = await bizRepo.createBusiness(
         accountId: 'user-1',
         ownerName: 'Asraf',
-        businessName: 'OneBill Store',
+        businessName: 'EkBill Store',
         languageCode: 'en',
         phone: '9876543210',
       );
@@ -48,7 +48,7 @@ void main() {
       await bizRepo.updateBusiness(
         businessId: bizId,
         ownerName: 'Asraf',
-        name: 'OneBill Store',
+        name: 'EkBill Store',
         languageCode: 'en',
         phone: '9876543210',
         email: 'test@onebill.app',

@@ -54,7 +54,7 @@ abstract final class NotificationCategories {
     dailySummary: 'Daily summary',
     weeklySummary: 'Weekly summary',
     monthlySummary: 'Monthly summary',
-    importantAlerts: 'Important OneBill alerts',
+    importantAlerts: 'Important EkBill alerts',
     announcements: 'Announcements',
   };
 }

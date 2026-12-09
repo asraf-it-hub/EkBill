@@ -459,7 +459,7 @@ class AppDatabase extends _$AppDatabase {
     }
 
     // Database deletion must not leave private app assets behind on the
-    // device. Only remove files inside OneBill-managed asset directories;
+    // device. Only remove files inside EkBill-managed asset directories;
     // paths from imported data or unrelated directories are left untouched.
     try {
       final appDirectory = await getApplicationDocumentsDirectory();

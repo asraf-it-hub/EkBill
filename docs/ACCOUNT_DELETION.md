@@ -1,9 +1,9 @@
-# OneBill Account Deletion Policy & Implementation
+# EkBill Account Deletion Policy & Implementation
 
 ## 1. Google Play Console Compliance
 - **Requirement**: Google Play Data Safety section mandates an accessible account and data deletion path both within the app and via a public web link.
 - **In-App Location**: Settings > Account > Delete Account (located below *Data & Sync*).
-- **Public Deletion URL**: `https://onebill.pages.dev/delete-account` (hosted via `OneBillWebsite`, backed by Supabase OTP verification + `delete-account` Edge Function).
+- **Public Deletion URL**: `https://ekbill.pages.dev/delete-account` (hosted via `OneBillWebsite`, backed by Supabase OTP verification + `delete-account` Edge Function).
 
 ---
 

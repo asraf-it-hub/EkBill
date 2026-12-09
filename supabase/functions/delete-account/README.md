@@ -1,4 +1,4 @@
-# OneBill Account Deletion Edge Function
+# EkBill Account Deletion Edge Function
 
 Permanently deletes the authenticated user's account and all associated cloud data from Supabase.
 

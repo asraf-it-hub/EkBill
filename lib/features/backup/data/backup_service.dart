@@ -141,7 +141,7 @@ class BackupService {
     }
 
     return const JsonEncoder.withIndent('  ').convert({
-      'app': 'OneBill',
+      'app': 'EkBill',
       'format': 'onebill-backup-v2',
       'exportedAt': dt(DateTime.now()),
       'businessId': businessId,
@@ -295,12 +295,12 @@ class BackupService {
     }
 
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('Invalid OneBill backup file format.');
+      throw const FormatException('Invalid EkBill backup file format.');
     }
 
     final format = decoded['format'] as String?;
     if (format != 'onebill-backup-v1' && format != 'onebill-backup-v2') {
-      throw const FormatException('Unrecognized OneBill backup format.');
+      throw const FormatException('Unrecognized EkBill backup format.');
     }
 
     bool isId(Object? value) =>

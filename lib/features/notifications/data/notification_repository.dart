@@ -190,7 +190,11 @@ class NotificationRepository {
           : (tbl) => tbl.accountId.equals(accountId),
     );
     if (businessId != null && businessId.isNotEmpty) {
-      query.where((tbl) => tbl.businessId.equals(businessId));
+      // The center also displays account-wide notifications whose businessId
+      // is null, so clear the same rows that watchNotifications() exposes.
+      query.where(
+        (tbl) => tbl.businessId.isNull() | tbl.businessId.equals(businessId),
+      );
     }
     await query.go();
   }

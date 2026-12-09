@@ -1,4 +1,4 @@
--- OneBill Comprehensive Cloud Sync Migration
+-- EkBill Comprehensive Cloud Sync Migration
 -- 1. Ensure all extended business profile columns exist on public.businesses
 alter table public.businesses add column if not exists website text;
 alter table public.businesses add column if not exists tagline text;

@@ -10,7 +10,7 @@ begin
   if to_regprocedure('public.apply_sync_operation(uuid,uuid,jsonb)') is null
      and to_regprocedure('public.apply_sync_operation_phase1(uuid,uuid,jsonb)') is null then
     raise exception using
-      message = 'Phase 2 prerequisite missing: deploy the baseline OneBill sync migrations and 202610210001_phase1_security_hardening.sql first';
+      message = 'Phase 2 prerequisite missing: deploy the baseline EkBill sync migrations and 202610210001_phase1_security_hardening.sql first';
   end if;
 end $$;
 
@@ -54,24 +54,24 @@ insert into storage.buckets (id, name, public)
 values ('paper-receipts', 'paper-receipts', false)
 on conflict (id) do update set public = false;
 
-drop policy if exists "OneBill receipt objects read" on storage.objects;
-create policy "OneBill receipt objects read"
+drop policy if exists "EkBill receipt objects read" on storage.objects;
+create policy "EkBill receipt objects read"
 on storage.objects for select to authenticated
 using (
   bucket_id = 'paper-receipts'
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
-drop policy if exists "OneBill receipt objects upload" on storage.objects;
-create policy "OneBill receipt objects upload"
+drop policy if exists "EkBill receipt objects upload" on storage.objects;
+create policy "EkBill receipt objects upload"
 on storage.objects for insert to authenticated
 with check (
   bucket_id = 'paper-receipts'
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
-drop policy if exists "OneBill receipt objects update" on storage.objects;
-create policy "OneBill receipt objects update"
+drop policy if exists "EkBill receipt objects update" on storage.objects;
+create policy "EkBill receipt objects update"
 on storage.objects for update to authenticated
 using (
   bucket_id = 'paper-receipts'
@@ -82,8 +82,8 @@ with check (
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
-drop policy if exists "OneBill receipt objects delete" on storage.objects;
-create policy "OneBill receipt objects delete"
+drop policy if exists "EkBill receipt objects delete" on storage.objects;
+create policy "EkBill receipt objects delete"
 on storage.objects for delete to authenticated
 using (
   bucket_id = 'paper-receipts'

@@ -49,11 +49,11 @@ class _ReportsTabState extends ConsumerState<_ReportsTab> {
     ];
     final dir = await getTemporaryDirectory();
     final file = File(
-      '${dir.path}/OneBill_Report_${target.year}_${target.month.toString().padLeft(2, '0')}.csv',
+      '${dir.path}/EkBill_Report_${target.year}_${target.month.toString().padLeft(2, '0')}.csv',
     );
     await file.writeAsString(rows.join('\n'));
     await SharePlus.instance.share(
-      ShareParams(files: [XFile(file.path)], text: 'OneBill Business Report'),
+      ShareParams(files: [XFile(file.path)], text: 'EkBill Business Report'),
     );
   }
 
@@ -494,7 +494,7 @@ class _DiagnosticsSheet extends ConsumerWidget {
                           scheme: 'mailto',
                           path: 'onebill.support@gmail.com',
                           queryParameters: {
-                            'subject': 'OneBill support request',
+                            'subject': 'EkBill support request',
                             'body':
                                 'Account ID: $accountId\nApp: ${packageInfo?.version ?? '1.0.0'}',
                           },
@@ -517,7 +517,7 @@ class _DiagnosticsSheet extends ConsumerWidget {
                         }
                       },
                       icon: const Icon(Icons.email_outlined),
-                      label: Text(_tr(context, 'Contact OneBill support')),
+                      label: Text(_tr(context, 'Contact EkBill support')),
                     ),
                   ],
                 ),

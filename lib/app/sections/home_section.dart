@@ -145,7 +145,7 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: Text(_tr(ctx, 'OneBill works offline first')),
+        title: Text(_tr(ctx, 'EkBill works offline first')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -479,7 +479,7 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
     } catch (error) {
       // Notification failures must never prevent the app from resuming.
       assert(() {
-        debugPrint('OneBill notification refresh failed: ${error.runtimeType}');
+        debugPrint('EkBill notification refresh failed: ${error.runtimeType}');
         return true;
       }());
     }
@@ -556,7 +556,7 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
     final ok = await ref
         .read(securityServiceProvider)
         .authenticateBiometrics(
-          reason: _tr(context, 'Authenticate to unlock OneBill'),
+          reason: _tr(context, 'Authenticate to unlock EkBill'),
         );
     if (ok && mounted && !_isSigningOut && !ref.read(isSigningOutProvider)) {
       await ref.read(securityServiceProvider).markAuthenticated();
@@ -753,7 +753,7 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
                     const Icon(Icons.lock_outline, size: 52),
                     const SizedBox(height: 12),
                     Text(
-                      _tr(context, 'Unlock OneBill'),
+                      _tr(context, 'Unlock EkBill'),
                       style: Theme.of(
                         context,
                       ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
@@ -808,7 +808,7 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
                               .authenticateBiometrics(
                                 reason: _tr(
                                   context,
-                                  'Authenticate to unlock OneBill',
+                                  'Authenticate to unlock EkBill',
                                 ),
                               );
                           if (ok && mounted) {
@@ -885,7 +885,7 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(activeName ?? 'OneBill'),
+          title: Text(activeName ?? 'EkBill'),
           actions: [
             if (AppEnvironment.cloudConfigured)
               IconButton(
@@ -1252,7 +1252,7 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(_tr(context, 'Press back again to exit OneBill')),
+          content: Text(_tr(context, 'Press back again to exit EkBill')),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -1294,7 +1294,7 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
       final authenticated = await _authenticateForSecurity(
         context,
         ref,
-        reason: _tr(context, 'Confirm identity to sign out of OneBill'),
+        reason: _tr(context, 'Confirm identity to sign out of EkBill'),
       );
       if (!authenticated) {
         if (mounted) setState(() => _isSigningOut = false);
@@ -1721,7 +1721,7 @@ class _PinSetupDialogState extends ConsumerState<_PinSetupDialog> {
       title: Text(
         widget.enabled
             ? _tr(context, 'Change PIN')
-            : _tr(context, 'Secure OneBill'),
+            : _tr(context, 'Secure EkBill'),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,

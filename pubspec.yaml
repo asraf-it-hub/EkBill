@@ -54,7 +54,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/OneBillLogo.png
+    - assets/EkBillLogo.png
     - assets/fonts/NotoSans-Regular.ttf
     - assets/fonts/NotoSans-Bold.ttf
     - assets/fonts/NotoSansTelugu-Regular.ttf

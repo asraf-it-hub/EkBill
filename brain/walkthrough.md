@@ -8,7 +8,7 @@
 
 ## Changes Applied
 
-1. **Invoice Details Sheet Reformat ([`app.dart`](file:///c:/Projects/OneBill/lib/app/app.dart))**:
+1. **Invoice Details Sheet Reformat ([`app.dart`](file:///c:/Projects/EkBill/lib/app/app.dart))**:
    - **Customer Name Header**: Prominently displays the Customer Name at the top in bold `headlineSmall` typography, alongside the invoice status badge (`PAID`, `UNPAID`, `PARTIAL`).
    - **Top Space Elimination**: Added a sleek drag handle pill indicator and reduced top padding from 24px to 8px so content starts immediately at the top.
    - **Compact Horizontal Action Bar**: Replaced vertical stacked buttons (which took up 200px+) with a compact horizontal wrap bar (`Record Payment`, `PDF`, `Share`, `Edit`, `Void`) with `VisualDensity.compact`.

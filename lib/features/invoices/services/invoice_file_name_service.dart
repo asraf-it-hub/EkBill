@@ -1,9 +1,9 @@
 abstract final class InvoiceFileNameService {
-  static const String prefix = 'OneBill';
+  static const String prefix = 'EkBill';
 
   /// Generates a standardized, professional invoice PDF filename.
-  /// Format: OneBill_[BusinessName]_[CustomerName]_[InvoiceNumber].pdf
-  /// Fallback: OneBill_[BusinessName]_Invoice_[InvoiceNumber].pdf (if customer name is missing)
+  /// Format: EkBill_[BusinessName]_[CustomerName]_[InvoiceNumber].pdf
+  /// Fallback: EkBill_[BusinessName]_Invoice_[InvoiceNumber].pdf (if customer name is missing)
   static String generate({
     required String businessName,
     required String? customerName,

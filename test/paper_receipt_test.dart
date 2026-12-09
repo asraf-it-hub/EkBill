@@ -316,7 +316,7 @@ void main() {
       expect(trLang('Track customer payments and manual owner entries.', 'te'), 'కస్టమర్ చెల్లింపులు మరియు యజమాని నమోదులను ట్రాక్ చేయండి.');
       expect(trLang('Owner added', 'te'), 'యజమాని జోడించినది');
       expect(trLang('Total income', 'te'), 'మొత్తం ఆదాయం');
-      expect(trLang('OneBill Notifications', 'te'), 'వన్ బిల్ నోటిఫికేషన్‌లు');
+      expect(trLang('EkBill Notifications', 'te'), 'EkBill నోటిఫికేషన్‌లు');
       expect(trLang('Notification system is working properly.', 'te'), 'నోటిఫికేషన్ వ్యవస్థ సక్రమంగా పనిచేస్తోంది.');
     });
 

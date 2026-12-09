@@ -49,8 +49,8 @@ part 'sections/reports_recycle_section.dart';
 part 'sections/customers_section.dart';
 part 'sections/invoices_dialogs_section.dart';
 
-class OneBillApp extends ConsumerWidget {
-  const OneBillApp({super.key});
+class EkBillApp extends ConsumerWidget {
+  const EkBillApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -72,10 +72,10 @@ class OneBillApp extends ConsumerWidget {
         : 'en';
     final themeMode = ref.watch(themeModeProvider);
     return MaterialApp(
-      title: 'OneBill',
+      title: 'EkBill',
       debugShowCheckedModeBanner: false,
-      theme: OneBillTheme.light,
-      darkTheme: OneBillTheme.dark,
+      theme: EkBillTheme.light,
+      darkTheme: EkBillTheme.dark,
       themeMode: themeMode,
       locale: Locale(locale),
       supportedLocales: const [Locale('en'), Locale('hi'), Locale('te')],
@@ -511,7 +511,7 @@ class _AccountDeletedScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 22),
                       Text(
-                        _tr(context, 'Your OneBill account was deleted'),
+                        _tr(context, 'Your EkBill account was deleted'),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w800,
@@ -1072,7 +1072,7 @@ class _ResetPasswordScreenState extends ConsumerState<_ResetPasswordScreen> {
                             shape: BoxShape.circle,
                           ),
                           child: Image.asset(
-                            'assets/OneBillLogo.png',
+                            'assets/EkBillLogo.png',
                             width: 64,
                             height: 64,
                             fit: BoxFit.contain,
@@ -1102,7 +1102,7 @@ class _ResetPasswordScreenState extends ConsumerState<_ResetPasswordScreen> {
                                     ))
                             : _tr(
                                 context,
-                                'Enter a new password for your OneBill account.',
+                                'Enter a new password for your EkBill account.',
                               ),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(

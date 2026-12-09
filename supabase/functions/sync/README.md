@@ -1,4 +1,4 @@
-# OneBill `/sync` Edge Function
+# EkBill `/sync` Edge Function
 
 First run `supabase/migrations/202608280001_onebill_entities_and_sync_rpc.sql` in the Supabase SQL Editor. It is additive and creates the entity tables, RLS, version columns, and the transactional `apply_sync_operation` RPC. Then deploy this function from the Supabase Dashboard under **Edge Functions → Create a new function**. Paste the contents of `index.ts` into the function editor and deploy it as `sync`.
 

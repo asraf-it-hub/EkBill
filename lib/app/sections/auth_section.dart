@@ -179,7 +179,7 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
       if (_registering && mounted) {
         AppToast.showSuccess(
           context,
-          _tr(context, 'Account created successfully! Welcome to OneBill.'),
+          _tr(context, 'Account created successfully! Welcome to EkBill.'),
         );
       }
     } catch (error) {
@@ -479,7 +479,7 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
                             shape: BoxShape.circle,
                           ),
                           child: Image.asset(
-                            'assets/OneBillLogo.png',
+                            'assets/EkBillLogo.png',
                             width: 64,
                             height: 64,
                             fit: BoxFit.contain,
@@ -489,8 +489,8 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
                       const SizedBox(height: 24),
                       Text(
                         _registering
-                            ? _tr(context, 'Create your OneBill account')
-                            : _tr(context, 'Sign in to OneBill'),
+                            ? _tr(context, 'Create your EkBill account')
+                            : _tr(context, 'Sign in to EkBill'),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
@@ -667,7 +667,7 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
                                   )
                                 : _tr(
                                     context,
-                                    'New to OneBill? Create an account',
+                                    'New to EkBill? Create an account',
                                   ),
                           ),
                         ),
@@ -802,13 +802,13 @@ class _LegalSupportFooter extends StatelessWidget {
       children: [
         TextButton.icon(
           onPressed: () =>
-              _launch(context, 'https://onebill.pages.dev/privacy-policy'),
+              _launch(context, 'https://ekbill.pages.dev/privacy-policy'),
           icon: const Icon(Icons.privacy_tip_outlined, size: 15),
           label: Text(_tr(context, 'Privacy Policy'), style: style),
         ),
         TextButton.icon(
           onPressed: () =>
-              _launch(context, 'https://onebill.pages.dev/terms-of-service'),
+              _launch(context, 'https://ekbill.pages.dev/terms-of-service'),
           icon: const Icon(Icons.description_outlined, size: 15),
           label: Text(_tr(context, 'Terms of Service'), style: style),
         ),
@@ -1070,7 +1070,7 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
         content: Text(
           _tr(
             ctx,
-            'Are you sure you want to sign out of your OneBill account?',
+            'Are you sure you want to sign out of your EkBill account?',
           ),
         ),
         actions: [
@@ -1260,7 +1260,7 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
                           shape: BoxShape.circle,
                         ),
                         child: Image.asset(
-                          'assets/OneBillLogo.png',
+                          'assets/EkBillLogo.png',
                           width: 64,
                           height: 64,
                           fit: BoxFit.contain,
@@ -1269,7 +1269,7 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      _tr(context, 'Welcome to OneBill'),
+                      _tr(context, 'Welcome to EkBill'),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,

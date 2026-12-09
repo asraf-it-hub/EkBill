@@ -77,7 +77,7 @@ Future<bool?> showConfirmDeleteAccountDialog(
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          tr(dialogContext, 'You are about to permanently delete your OneBill account and the data associated with it.'),
+                          tr(dialogContext, 'You are about to permanently delete your EkBill account and the data associated with it.'),
                           style: TextStyle(
                             fontSize: 12.5,
                             color: isDark ? const Color(0xFFFECACA) : const Color(0xFF7F1D1D),

@@ -1,6 +1,6 @@
-# OneBill — Comprehensive Project Handover & Architecture Document
+# EkBill — Comprehensive Project Handover & Architecture Document
 
-> **Confidential & Proprietary**: OneBill (Modern Offline-First Billing & Business Platform)  
+> **Confidential & Proprietary**: EkBill (Modern Offline-First Billing & Business Platform)  
 > **Handover Date**: September 2026  
 > **Application ID / Android Namespace**: `com.onebill.app`  
 
@@ -8,7 +8,7 @@
 
 ## 1. Project Overview & Mission
 
-**OneBill** is a modern, offline-first billing, invoicing, and business management application designed for Indian small-to-medium businesses (retailers, service providers, wholesalers, and freelancers).
+**EkBill** is a modern, offline-first billing, invoicing, and business management application designed for Indian small-to-medium businesses (retailers, service providers, wholesalers, and freelancers).
 
 ### Core Architectural Philosophy:
 1. **Offline-First & Local-Master**:
@@ -109,7 +109,7 @@ The following features have been completely built, hardened, verified with tests
 
 ### C. PDF Invoice Generation & Sharing
 - Located in `lib/features/invoices/services/pdf_invoice_service.dart`.
-- **Branding**: Top-right corner displays the official **OneBill Logo** (`OneBillLogo.png`) and **"Powered by OneBill"** in bold typography.
+- **Branding**: Top-right corner displays the official **EkBill Logo** (`EkBillLogo.png`) and **"Powered by EkBill"** in bold typography.
 - **Footer**: Bottom footer cleanly features centered **"Thank you for your business."**.
 - **Sharing**: Integrates with `SharePlus` to output professionally named PDF files (`BusinessName_CustomerName_InvoiceNumber.pdf`).
 
@@ -149,7 +149,7 @@ The following features have been completely built, hardened, verified with tests
 
 ### The Master Fix Migration:
 The comprehensive fix is located in:
-[`supabase/migrations/202609100001_sync_ownership_and_restore_fix.sql`](file:///c:/Projects/OneBill/supabase/migrations/202609100001_sync_ownership_and_restore_fix.sql).
+[`supabase/migrations/202609100001_sync_ownership_and_restore_fix.sql`](file:///c:/Projects/EkBill/supabase/migrations/202609100001_sync_ownership_and_restore_fix.sql).
 
 > [!IMPORTANT]
 > **Action For Supabase**:

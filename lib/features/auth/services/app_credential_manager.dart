@@ -55,7 +55,7 @@ class AppCredentialManager {
     }
   }
 
-  /// Retrieves previously saved OneBill credentials via Android Credential Manager.
+  /// Retrieves previously saved EkBill credentials via Android Credential Manager.
   /// Returns null if no credential was selected, or if user cancelled/dismissed.
   Future<({String email, String password})?> getSavedCredential() async {
     if (!isSupported) return null;

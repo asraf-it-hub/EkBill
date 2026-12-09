@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 
-abstract final class OneBillTheme {
+abstract final class EkBillTheme {
   static const _seedColor = Color(0xFF126E5D);
 
   static final pageTransitions = const PageTransitionsTheme(

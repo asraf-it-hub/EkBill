@@ -806,7 +806,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                           ClipRRect(
                             borderRadius: BorderRadius.circular(4),
                             child: Image.asset(
-                              'assets/OneBillLogo.png',
+                              'assets/EkBillLogo.png',
                               width: 18,
                               height: 18,
                               errorBuilder: (_, _, _) =>
@@ -815,7 +815,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'OneBill',
+                            'EkBill',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -845,7 +845,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            tr(context, 'OneBill Notifications'),
+                            tr(context, 'EkBill Notifications'),
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
@@ -907,7 +907,7 @@ class NotificationSettingsScreen extends ConsumerWidget {
                   label: Text(tr(context, 'Send Test Notification')),
                   onPressed: () async {
                     final service = ref.read(notificationServiceProvider);
-                    final testTitle = tr(context, 'OneBill Notifications');
+                    final testTitle = tr(context, 'EkBill Notifications');
                     final testBody = tr(
                       context,
                       'Notification system is working properly.',

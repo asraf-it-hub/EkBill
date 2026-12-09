@@ -19,7 +19,7 @@ void main() {
         'Permanently delete your account and associated data.',
         'Delete Account Permanently?',
         'PERMANENT ACCOUNT AND DATA DELETION',
-        'You are about to permanently delete your OneBill account and the data associated with it.',
+        'You are about to permanently delete your EkBill account and the data associated with it.',
         'This will permanently delete:',
         '• Your account profile and login credentials',
         '• All businesses and workspaces owned by this account',

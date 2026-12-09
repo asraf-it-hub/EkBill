@@ -1,4 +1,4 @@
--- OneBill cloud recovery and sync layer.
+-- EkBill cloud recovery and sync layer.
 -- SQLite/Drift remains the source of immediate application state. This schema
 -- stores authenticated account data and idempotent, auditable sync operations.
 

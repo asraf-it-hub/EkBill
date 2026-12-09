@@ -34,7 +34,7 @@ class NotificationService {
   void _logNotificationError(String operation, Object error) {
     // Log only the exception type, never invoice/customer/authentication data.
     assert(() {
-    debugPrint('OneBill notification $operation failed: ${error.runtimeType}');
+    debugPrint('EkBill notification $operation failed: ${error.runtimeType}');
     return true;
   }());
   }
@@ -277,7 +277,7 @@ class NotificationService {
     await androidImpl.createNotificationChannel(
       const AndroidNotificationChannel(
         NotificationChannels.alerts,
-        'Important OneBill Alerts',
+        'Important EkBill Alerts',
         description: 'Critical system and business security alerts',
         importance: Importance.max,
         playSound: true,
@@ -344,7 +344,7 @@ class NotificationService {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(tr(ctx, 'Stay Updated with OneBill')),
+        title: Text(tr(ctx, 'Stay Updated with EkBill')),
         content: Text(
           tr(
             ctx,
@@ -1442,10 +1442,10 @@ class NotificationService {
     try {
       await _ensureInitialized();
       final lang = await _getLanguageCode();
-      final notifTitle = title ?? trLang('OneBill Notifications', lang);
+      final notifTitle = title ?? trLang('EkBill Notifications', lang);
       final notifBody =
           body ?? trLang('Notification system is working properly.', lang);
-      final notifAction = actionLabel ?? trLang('Open OneBill', lang);
+      final notifAction = actionLabel ?? trLang('Open EkBill', lang);
       final notifId = _generateDeterministicId(
         'test_${DateTime.now().millisecondsSinceEpoch}',
       );

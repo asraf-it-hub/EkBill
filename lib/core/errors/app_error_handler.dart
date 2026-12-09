@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Meaningful error categories for OneBill.
+/// Meaningful error categories for EkBill.
 enum AppErrorCategory {
   network,
   database,
@@ -36,7 +36,7 @@ class ClassifiedAppError {
 }
 
 /// Centralized error classification, user-friendly messaging, and
-/// PII-safe Firebase Crashlytics reporting for OneBill.
+/// PII-safe Firebase Crashlytics reporting for EkBill.
 abstract final class AppErrorHandler {
   static bool _crashlyticsReady = false;
   static String? _appVersion;
@@ -347,7 +347,7 @@ abstract final class AppErrorHandler {
 
     if (kDebugMode) {
       debugPrint(
-        '[OneBill:${classified.category.name}] '
+        '[EkBill:${classified.category.name}] '
         '${operation != null ? '($operation) ' : ''}'
         '${classified.technicalSummary}',
       );

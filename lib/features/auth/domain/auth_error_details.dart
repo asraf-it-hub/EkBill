@@ -116,7 +116,7 @@ class AuthErrorDetails {
           type: AuthErrorType.accountNotFound,
           title: 'No account found',
           message:
-              "We couldn't find a OneBill account with this email address. Please check your email or create a new account.",
+              "We couldn't find a EkBill account with this email address. Please check your email or create a new account.",
         );
       }
 

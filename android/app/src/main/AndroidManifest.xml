@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <application
-        android:label="OneBill"
+        android:label="EkBill"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -33,8 +33,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="onebill.pages.dev" android:pathPrefix="/reset-password" />
-                <data android:scheme="https" android:host="onebill.pages.dev" android:pathPrefix="/login-callback" />
+                <data android:scheme="https" android:host="ekbill.pages.dev" android:pathPrefix="/reset-password" />
+                <data android:scheme="https" android:host="ekbill.pages.dev" android:pathPrefix="/login-callback" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

@@ -200,7 +200,7 @@ class SecurityService {
     try {
       if (!await biometricAvailable()) return false;
       return await _auth.authenticate(
-        localizedReason: reason ?? 'Authenticate to unlock OneBill',
+        localizedReason: reason ?? 'Authenticate to unlock EkBill',
         options: const AuthenticationOptions(
           stickyAuth: true,
           biometricOnly: false,

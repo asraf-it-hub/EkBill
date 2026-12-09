@@ -50,5 +50,5 @@ Future<void> main() async {
       }
     }
   }
-  runApp(const ProviderScope(child: OneBillApp()));
+  runApp(const ProviderScope(child: EkBillApp()));
 }

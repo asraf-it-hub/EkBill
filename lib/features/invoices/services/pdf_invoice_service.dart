@@ -27,7 +27,7 @@ class PdfInvoiceService {
   static pw.Font? _cachedHindiBold;
   static pw.Font? _cachedRegular;
   static pw.Font? _cachedBold;
-  static pw.MemoryImage? _cachedOneBillLogo;
+  static pw.MemoryImage? _cachedEkBillLogo;
 
   static Future<void> _ensureAssetsLoaded() async {
     if (_cachedRegular != null) return;
@@ -46,8 +46,8 @@ class PdfInvoiceService {
     _cachedBold = pw.Font.ttf(boldBytes);
 
     try {
-      final logoBytes = await rootBundle.load('assets/OneBillLogo.png');
-      _cachedOneBillLogo = pw.MemoryImage(logoBytes.buffer.asUint8List());
+      final logoBytes = await rootBundle.load('assets/EkBillLogo.png');
+      _cachedEkBillLogo = pw.MemoryImage(logoBytes.buffer.asUint8List());
     } catch (_) {}
   }
   Future<pw.MemoryImage?> _loadMemoryImage(String? raw) async {
@@ -245,10 +245,10 @@ class PdfInvoiceService {
         ? 'upi://pay?pa=${Uri.encodeComponent(business.upiId!.trim())}&pn=${Uri.encodeComponent(business.upiName?.trim().isNotEmpty == true ? business.upiName!.trim() : business.name)}&cu=INR${balance > 0 ? '&am=${(balance / 100).toStringAsFixed(2)}' : ''}'
         : null;
 
-    // Load OneBill official logo for branding footer
-    final oneBillLogo = _cachedOneBillLogo;
+    // Load EkBill official logo for branding footer
+    final ekBillLogo = _cachedEkBillLogo;
 
-    final primaryColor = PdfColor.fromHex('#20B298'); // OneBill Teal
+    final primaryColor = PdfColor.fromHex('#20B298'); // EkBill Teal
     final darkSlate = PdfColor.fromHex('#1E293B');
     final lightGrey = PdfColor.fromHex('#F8FAFC');
     final borderGrey = PdfColor.fromHex('#E2E8F0');
@@ -425,19 +425,19 @@ class PdfInvoiceService {
                     crossAxisAlignment: pw.CrossAxisAlignment.center,
                     children: [
                       pw.Text(
-                        'Powered by OneBill',
+                        'Powered by EkBill',
                         style: pw.TextStyle(
                           fontSize: 9.5,
                           fontWeight: pw.FontWeight.bold,
                           color: subtleText,
                         ),
                       ),
-                      if (oneBillLogo != null) ...[
+                      if (ekBillLogo != null) ...[
                         pw.SizedBox(width: 5),
                         pw.Container(
                           width: 18,
                           height: 18,
-                          child: pw.Image(oneBillLogo, fit: pw.BoxFit.contain),
+                          child: pw.Image(ekBillLogo, fit: pw.BoxFit.contain),
                         ),
                       ],
                     ],
@@ -986,7 +986,7 @@ class PdfInvoiceService {
     const pw.MemoryImage? qrImage = null;
     final receiptImage = await _loadMemoryImage(paperReceiptImage);
 
-    final oneBillLogo = _cachedOneBillLogo;
+    final ekBillLogo = _cachedEkBillLogo;
 
     final primaryColor = PdfColor.fromHex('#20B298');
     final darkSlate = PdfColor.fromHex('#1E293B');
@@ -1170,19 +1170,19 @@ class PdfInvoiceService {
                     crossAxisAlignment: pw.CrossAxisAlignment.center,
                     children: [
                       pw.Text(
-                        'Powered by OneBill',
+                        'Powered by EkBill',
                         style: pw.TextStyle(
                           fontSize: 9,
                           fontWeight: pw.FontWeight.bold,
                           color: subtleText,
                         ),
                       ),
-                      if (oneBillLogo != null) ...[
+                      if (ekBillLogo != null) ...[
                         pw.SizedBox(width: 4),
                         pw.Container(
                           width: 16,
                           height: 16,
-                          child: pw.Image(oneBillLogo, fit: pw.BoxFit.contain),
+                          child: pw.Image(ekBillLogo, fit: pw.BoxFit.contain),
                         ),
                       ],
                     ],

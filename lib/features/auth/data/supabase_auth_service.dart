@@ -56,7 +56,7 @@ class SupabaseAuthService {
 
     await _client.auth.resetPasswordForEmail(
       cleanEmail,
-      redirectTo: 'https://onebill.pages.dev/reset-password',
+      redirectTo: 'https://ekbill.pages.dev/reset-password',
     );
   }
 

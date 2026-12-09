@@ -3854,7 +3854,7 @@ class _AddCustomerSheetState extends ConsumerState<_AddCustomerSheet> {
 
       final normalized = ContactService.normalizePhone(chosenNumber);
 
-      // Check if this contact already exists as a OneBill customer
+      // Check if this contact already exists as a EkBill customer
       if (normalized.isNotEmpty) {
         final db = ref.read(databaseProvider);
         final existing =
