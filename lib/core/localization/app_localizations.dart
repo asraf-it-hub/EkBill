@@ -2541,6 +2541,12 @@ final Map<String, Map<String, String>> appTranslations = {
   },
   'Sync error': {'hi': 'सिंक त्रुटि', 'te': 'సమకాలీకరణ లోపం'},
   'Privacy Policy': {'hi': 'गोपनीयता नीति', 'te': 'గోపనీయత విధానం'},
+  'I agree to the': {'hi': 'मैं सहमत हूँ:', 'te': 'నేను అంగీకరిస్తున్నాను:'},
+  'and': {'hi': ' और ', 'te': ' మరియు '},
+  'Please agree to the Privacy Policy and Terms & Conditions to continue.': {
+    'hi': 'जारी रखने के लिए गोपनीयता नीति और सेवा की शर्तों से सहमत हों।',
+    'te': 'కొనసాగించడానికి గోప్యతా విధానం మరియు సేవా నిబంధనలకు అంగీకరించండి.',
+  },
   'Could not open Privacy Policy': {
     'hi': 'गोपनीयता नीति खोली नहीं जा सकी',
     'te': 'గోపనీయత విధానాన్ని తెరవలేకపోయాము',

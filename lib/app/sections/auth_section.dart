@@ -14,6 +14,8 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
   bool _submitting = false;
   bool _isGoogleAuthPending = false;
   bool _obscurePassword = true;
+  bool _termsAccepted = false;
+  bool _consentError = false;
   AuthErrorDetails? _authErrorDetails;
 
   bool get _canSubmit =>
@@ -124,6 +126,7 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
   }
 
   Future<void> _submit() async {
+    if (!_ensureConsent()) return;
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _submitting = true;
@@ -198,6 +201,7 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
   }
 
   Future<void> _signInWithGoogle() async {
+    if (!_ensureConsent()) return;
     setState(() {
       _submitting = true;
       _isGoogleAuthPending = true;
@@ -228,6 +232,25 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
           _isGoogleAuthPending = false;
         });
       }
+    }
+  }
+
+  bool _ensureConsent() {
+    if (_termsAccepted) return true;
+    setState(() => _consentError = true);
+    return false;
+  }
+
+  Future<void> _openPolicy(String url) async {
+    final opened = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && mounted) {
+      AppToast.showError(
+        context,
+        _tr(context, 'Could not open link right now.'),
+      );
     }
   }
 
@@ -627,6 +650,73 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
                             ),
                           ),
                         ],
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Checkbox(
+                              value: _termsAccepted,
+                              onChanged: _submitting
+                                  ? null
+                                  : (value) => setState(() {
+                                      _termsAccepted = value ?? false;
+                                      _consentError = false;
+                                    }),
+                            ),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text('${_tr(context, 'I agree to the')} '),
+                                    InkWell(
+                                      onTap: () => _openPolicy(
+                                        'https://ekbill.pages.dev/privacy-policy',
+                                      ),
+                                      child: Text(
+                                        _tr(context, 'Privacy Policy'),
+                                        style: TextStyle(
+                                          color: theme.colorScheme.primary,
+                                          decoration: TextDecoration.underline,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    Text('${_tr(context, 'and')} '),
+                                    InkWell(
+                                      onTap: () => _openPolicy(
+                                        'https://ekbill.pages.dev/terms-of-service',
+                                      ),
+                                      child: Text(
+                                        _tr(context, 'Terms & Conditions'),
+                                        style: TextStyle(
+                                          color: theme.colorScheme.primary,
+                                          decoration: TextDecoration.underline,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    const Text('.'),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_consentError)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 12, top: 2),
+                            child: Text(
+                              _tr(
+                                context,
+                                'Please agree to the Privacy Policy and Terms & Conditions to continue.',
+                              ),
+                              style: TextStyle(
+                                color: theme.colorScheme.error,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
                         const SizedBox(height: 24),
                         FilledButton(
                           onPressed: _submitting || !_canSubmit
