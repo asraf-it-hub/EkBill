@@ -145,6 +145,15 @@ final businessesProvider = StreamProvider.family<List<BusinessesData>, String>(
       ref.watch(businessRepositoryProvider).watchBusinesses(accountId),
 );
 
+final businessByIdProvider = FutureProvider.family<BusinessesData?, String>(
+  (ref, businessId) async =>
+      (ref
+              .watch(databaseProvider)
+              .select(ref.watch(databaseProvider).businesses)
+            ..where((business) => business.id.equals(businessId)))
+          .getSingleOrNull(),
+);
+
 final customersProvider = StreamProvider.family<List<Customer>, String>(
   (ref, businessId) =>
       ref.watch(customerRepositoryProvider).watchCustomers(businessId),

@@ -24,7 +24,10 @@ class _CustomersTabState extends ConsumerState<_CustomersTab> {
     error: (error, _) => _ErrorScreen(
       message: _cleanErrorMessage(
         error,
-        _tr(context, 'Unable to load customers. Your local data is still safe.'),
+        _tr(
+          context,
+          'Unable to load customers. Your local data is still safe.',
+        ),
       ),
     ),
     data: (items) {
@@ -86,7 +89,8 @@ class _CustomersTabState extends ConsumerState<_CustomersTab> {
                     child: _NoCustomerSearchResults(),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    // Keep the last customer card above the extended FAB.
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 104),
                     itemCount: filtered.length,
                     itemBuilder: (context, index) => Padding(
                       padding: EdgeInsets.only(
@@ -295,11 +299,7 @@ class _BusinessSettingsSheetState
         await SharePlus.instance.share(
           ShareParams(
             files: [
-              XFile(
-                file.path,
-                mimeType: 'application/json',
-                name: exportName,
-              ),
+              XFile(file.path, mimeType: 'application/json', name: exportName),
             ],
             title: 'EkBill Backup - ${widget.business.name}',
             text: 'EkBill business backup for ${widget.business.name}',
@@ -340,6 +340,7 @@ class _BusinessSettingsSheetState
         progressCtx = null;
       }
     }
+
     try {
       final result = await FilePicker.pickFiles(
         type: FileType.custom,
@@ -557,13 +558,13 @@ class _BusinessSettingsSheetState
     int pendingSyncCount = 0;
     try {
       final db = ref.read(databaseProvider);
-      final accountBusinesses = await (db.select(db.businesses)
-            ..where((b) => b.accountId.equals(widget.business.accountId)))
-          .get();
+      final accountBusinesses = await (db.select(
+        db.businesses,
+      )..where((b) => b.accountId.equals(widget.business.accountId))).get();
       final businessIds = accountBusinesses.map((b) => b.id).toSet();
-      final pendingOps = await (db.select(db.syncOperations)
-            ..where((s) => s.businessId.isIn(businessIds)))
-          .get();
+      final pendingOps = await (db.select(
+        db.syncOperations,
+      )..where((s) => s.businessId.isIn(businessIds))).get();
       pendingSyncCount = pendingOps.length;
     } catch (_) {}
 
@@ -714,13 +715,11 @@ class _BusinessSettingsSheetState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final businesses = ref
-            .watch(businessesProvider(widget.business.accountId))
-            .valueOrNull ??
+    final businesses =
+        ref.watch(businessesProvider(widget.business.accountId)).valueOrNull ??
         [];
-    final business = businesses
-            .where((b) => b.id == widget.business.id)
-            .firstOrNull ??
+    final business =
+        businesses.where((b) => b.id == widget.business.id).firstOrNull ??
         widget.business;
     final currentLang = ref.watch(appLanguageProvider);
     final displayLang = currentLang.isNotEmpty ? currentLang : _language;
@@ -1292,7 +1291,11 @@ class _AddBusinessSheetState extends ConsumerState<_AddBusinessSheet> {
             .read(businessRepositoryProvider)
             .switchBusiness(sessionId: session.id, businessId: newBizId);
       }
-      await ref.read(syncWorkerProvider).retryFailedOperations(newBizId);
+      // Creation is local-first. Do not keep the sheet open while a network
+      // retry waits offline; the dashboard can open immediately and the
+      // normal background worker will sync this business when connectivity
+      // returns.
+      unawaited(ref.read(syncWorkerProvider).syncBusiness(newBizId));
       if (mounted) {
         Navigator.pop(context, newBizId);
       }
@@ -1888,24 +1891,129 @@ class _CustomerDetailsSheet extends ConsumerWidget {
   }
 
   Future<void> _confirmArchive(BuildContext context, WidgetRef ref) async {
+    final invoiceRepository = ref.read(invoiceRepositoryProvider);
+    final invoices = await ref.read(
+      customerInvoicesProvider((
+        businessId: businessId,
+        customerId: customer.id,
+      )).future,
+    );
+    final outstandingInvoices = invoices
+        .where((invoice) => invoiceRepository.balance(invoice) > 0)
+        .toList();
+    final outstandingPaise = outstandingInvoices.fold<int>(
+      0,
+      (sum, invoice) => sum + invoiceRepository.balance(invoice),
+    );
+    if (!context.mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(_tr(context, 'Remove customer?')),
-        content: Text(
-          _tr(
-            context,
-            'This safely removes the customer from your active list. Their invoices and payment records remain intact and no data is permanently deleted.',
-          ),
+        title: Row(
+          children: [
+            Icon(
+              outstandingInvoices.isEmpty
+                  ? Icons.person_remove_outlined
+                  : Icons.warning_amber_rounded,
+              color: outstandingInvoices.isEmpty
+                  ? Theme.of(dialogContext).colorScheme.primary
+                  : Theme.of(dialogContext).colorScheme.error,
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(_tr(dialogContext, 'Remove customer?'))),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (outstandingInvoices.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Theme.of(
+                    dialogContext,
+                  ).colorScheme.errorContainer.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: Theme.of(
+                      dialogContext,
+                    ).colorScheme.error.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.account_balance_wallet_outlined,
+                      color: Theme.of(dialogContext).colorScheme.error,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _tr(dialogContext, 'Outstanding invoices'),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${outstandingInvoices.length} · ${_rupees(outstandingPaise)}',
+                            style: TextStyle(
+                              color: Theme.of(dialogContext).colorScheme.error,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Theme.of(
+                    dialogContext,
+                  ).colorScheme.primaryContainer.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.check_circle_outline,
+                      color: Theme.of(dialogContext).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _tr(dialogContext, 'No unpaid or overdue invoices.'),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 14),
+            Text(
+              _tr(
+                dialogContext,
+                'The customer will move to the Recycle Bin. Invoices and payment records will remain unchanged.',
+              ),
+              style: Theme.of(dialogContext).textTheme.bodyMedium,
+            ),
+          ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(_tr(context, 'Cancel')),
+            child: Text(_tr(dialogContext, 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(_tr(context, 'Remove')),
+            child: Text(_tr(dialogContext, 'Remove')),
           ),
         ],
       ),
@@ -2278,7 +2386,6 @@ class _CustomerInfoLine extends StatelessWidget {
     ],
   );
 }
-
 
 Future<bool> _verifyForDestructiveAction(
   BuildContext context,

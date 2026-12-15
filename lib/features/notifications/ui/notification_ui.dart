@@ -35,7 +35,7 @@ class NotificationBellIcon extends ConsumerWidget {
       alignment: Alignment.center,
       children: [
         IconButton(
-          tooltip: 'Notifications',
+          tooltip: tr(context, 'Notifications'),
           icon: const Icon(Icons.notifications_outlined),
           onPressed: () {
             showModalBottomSheet<void>(
@@ -140,7 +140,7 @@ class _NotificationCenterSheetState
                   child: Text(tr(context, 'Mark all read')),
                 ),
                 IconButton(
-                  tooltip: 'Clear notifications',
+                  tooltip: tr(context, 'Clear notifications'),
                   icon: const Icon(Icons.delete_sweep_outlined),
                   onPressed: () async {
                     final confirm = await showDialog<bool>(
@@ -180,19 +180,41 @@ class _NotificationCenterSheetState
             child: Row(
               children: [
                 FilterChip(
-                  label: Text(tr(context, 'All')),
+                  label: Text(
+                    tr(context, 'All'),
+                    style: TextStyle(
+                      color: !_showOnlyUnread
+                          ? theme.colorScheme.onPrimary
+                          : theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  selectedColor: theme.colorScheme.primary,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  side: BorderSide(color: theme.colorScheme.outlineVariant),
                   selected: !_showOnlyUnread,
                   onSelected: (val) => setState(() => _showOnlyUnread = false),
                 ),
                 const SizedBox(width: 8),
                 FilterChip(
-                  label: Text(tr(context, 'Unread')),
+                  label: Text(
+                    tr(context, 'Unread'),
+                    style: TextStyle(
+                      color: _showOnlyUnread
+                          ? theme.colorScheme.onPrimary
+                          : theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  selectedColor: theme.colorScheme.primary,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                  side: BorderSide(color: theme.colorScheme.outlineVariant),
                   selected: _showOnlyUnread,
                   onSelected: (val) => setState(() => _showOnlyUnread = true),
                 ),
                 const Spacer(),
                 IconButton(
-                  tooltip: 'Notification settings',
+                  tooltip: tr(context, 'Notification settings'),
                   icon: const Icon(Icons.settings_outlined, size: 20),
                   onPressed: () {
                     Navigator.push(
@@ -210,7 +232,11 @@ class _NotificationCenterSheetState
           Expanded(
             child: notificationsAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              error: (err, _) => Center(
+                child: Text(
+                  '${tr(context, 'Unable to load notifications')}: $err',
+                ),
+              ),
               data: (list) {
                 final filtered = _showOnlyUnread
                     ? list.where((n) => !n.isRead).toList()
@@ -258,7 +284,8 @@ class _NotificationCenterSheetState
                     final canSnooze =
                         item.entityType == 'invoice' &&
                         item.entityId != null &&
-                        (item.category == NotificationCategories.paymentReminder ||
+                        (item.category ==
+                                NotificationCategories.paymentReminder ||
                             item.category ==
                                 NotificationCategories.invoiceDueSoon ||
                             item.category ==
@@ -269,10 +296,10 @@ class _NotificationCenterSheetState
                       notification: item,
                       onSnooze: canSnooze
                           ? () => showSnoozeBottomSheet(
-                                context,
-                                ref,
-                                item.entityId!,
-                              )
+                              context,
+                              ref,
+                              item.entityId!,
+                            )
                           : null,
                       onTap: () async {
                         await repo.markAsHandled(item.id);
@@ -381,22 +408,22 @@ Future<void> showSnoozeBottomSheet(
 
   final options = [
     (
-      title: 'Tomorrow · 9:00 AM (Default)',
+      title: tr(context, 'Tomorrow · 9:00 AM (Default)'),
       dateTime: DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 9, 0),
       isDefault: true,
     ),
     (
-      title: 'Tomorrow · 2:00 PM',
+      title: tr(context, 'Tomorrow · 2:00 PM'),
       dateTime: DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 14, 0),
       isDefault: false,
     ),
     (
-      title: 'Tomorrow · 6:00 PM',
+      title: tr(context, 'Tomorrow · 6:00 PM'),
       dateTime: DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 18, 0),
       isDefault: false,
     ),
     (
-      title: 'In 3 days',
+      title: tr(context, 'In 3 days'),
       dateTime: DateTime(in3Days.year, in3Days.month, in3Days.day, 9, 0),
       isDefault: false,
     ),
@@ -595,7 +622,7 @@ class _NotificationTile extends StatelessWidget {
         ),
         trailing: onSnooze != null
             ? IconButton(
-                tooltip: 'Remind me later',
+                tooltip: tr(context, 'Remind me later'),
                 icon: const Icon(Icons.snooze_rounded, size: 20),
                 onPressed: onSnooze,
               )
@@ -931,7 +958,10 @@ class NotificationSettingsScreen extends ConsumerWidget {
                     );
                     if (context.mounted) {
                       if (osError != null) {
-                        AppToast.showError(context, 'OS Notification error: $osError');
+                        AppToast.showError(
+                          context,
+                          'OS Notification error: $osError',
+                        );
                       } else if (granted) {
                         AppToast.showSuccess(context, grantedMsg);
                       } else {

@@ -445,7 +445,10 @@ class _IncomeMonthSheet extends StatelessWidget {
                                     CircleAvatar(
                                       radius: 18,
                                       backgroundColor: isCust
-                                          ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.15)
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                                .withValues(alpha: 0.15)
                                           : theme.colorScheme.primary
                                                 .withValues(alpha: 0.15),
                                       child: Icon(
@@ -453,7 +456,9 @@ class _IncomeMonthSheet extends StatelessWidget {
                                             ? Icons.receipt_long_outlined
                                             : Icons.person_add_alt_1_outlined,
                                         color: isCust
-                                            ? Theme.of(context).colorScheme.primary
+                                            ? Theme.of(
+                                                context,
+                                              ).colorScheme.primary
                                             : theme.colorScheme.primary,
                                         size: 18,
                                       ),
@@ -495,7 +500,9 @@ class _IncomeMonthSheet extends StatelessWidget {
                                                         vertical: 1.5,
                                                       ),
                                                   decoration: BoxDecoration(
-                                                    color: Theme.of(context).colorScheme.primary
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .primary
                                                         .withValues(
                                                           alpha: 0.12,
                                                         ),
@@ -507,7 +514,9 @@ class _IncomeMonthSheet extends StatelessWidget {
                                                   child: Text(
                                                     method,
                                                     style: TextStyle(
-                                                      color: Theme.of(context).colorScheme.primary,
+                                                      color: Theme.of(
+                                                        context,
+                                                      ).colorScheme.primary,
                                                       fontSize: 10.5,
                                                       fontWeight:
                                                           FontWeight.bold,
@@ -541,7 +550,9 @@ class _IncomeMonthSheet extends StatelessWidget {
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         color: isCust
-                                            ? Theme.of(context).colorScheme.primary
+                                            ? Theme.of(
+                                                context,
+                                              ).colorScheme.primary
                                             : theme.colorScheme.primary,
                                         fontSize: 14.5,
                                       ),
@@ -621,14 +632,18 @@ void _showIncomeDetailSheet(
                 children: [
                   CircleAvatar(
                     backgroundColor: isCustomer
-                        ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.15)
+                        ? Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.15)
                         : theme.primaryColor.withValues(alpha: 0.15),
                     radius: 22,
                     child: Icon(
                       isCustomer
                           ? Icons.receipt_long_outlined
                           : Icons.person_add_alt_1_outlined,
-                      color: isCustomer ? Theme.of(context).colorScheme.primary : theme.primaryColor,
+                      color: isCustomer
+                          ? Theme.of(context).colorScheme.primary
+                          : theme.primaryColor,
                       size: 24,
                     ),
                   ),
@@ -651,7 +666,9 @@ void _showIncomeDetailSheet(
                           ),
                           decoration: BoxDecoration(
                             color: isCustomer
-                                ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.12)
+                                ? Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withValues(alpha: 0.12)
                                 : theme.primaryColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(8),
                           ),
@@ -1898,10 +1915,21 @@ class _EmptyState extends StatelessWidget {
 }
 
 class _RecycleRecord {
-  const _RecycleRecord(this.id, this.title, this.subtitle, this.restore);
+  const _RecycleRecord({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.subtitle,
+    required this.deletedAt,
+    required this.searchText,
+    required this.restore,
+  });
   final String id;
+  final String kind;
   final String title;
   final String subtitle;
+  final DateTime deletedAt;
+  final String searchText;
   final Future<void> Function() restore;
 }
 
@@ -1914,11 +1942,20 @@ class _RecycleBinTab extends ConsumerStatefulWidget {
 
 class _RecycleBinTabState extends ConsumerState<_RecycleBinTab> {
   late Future<List<_RecycleRecord>> _records;
+  final _searchController = TextEditingController();
+  String _typeFilter = 'all';
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
     _records = _load();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<List<_RecycleRecord>> _load() async {
@@ -1937,6 +1974,12 @@ class _RecycleBinTabState extends ConsumerState<_RecycleBinTab> {
                   e.deletedAt.isNotNull(),
             ))
             .get();
+    final customersById = <String, Customer>{
+      for (final customer in await (db.select(
+        db.customers,
+      )..where((e) => e.businessId.equals(widget.businessId))).get())
+        customer.id: customer,
+    };
     final expenses =
         await (db.select(db.expenses)..where(
               (e) =>
@@ -1952,48 +1995,64 @@ class _RecycleBinTabState extends ConsumerState<_RecycleBinTab> {
             ))
             .get();
 
-    return [
+    final records = <_RecycleRecord>[
       ...customers.map(
         (c) => _RecycleRecord(
-          c.id,
-          '${_tr(context, 'Customer')}: ${c.name}',
-          c.phone,
-          () => ref
+          id: c.id,
+          kind: 'customer',
+          title: c.name,
+          subtitle: c.phone,
+          deletedAt: c.deletedAt!,
+          searchText: '${c.name} ${c.phone} ${c.email ?? ''}',
+          restore: () => ref
               .read(customerRepositoryProvider)
               .restore(businessId: widget.businessId, customerId: c.id),
         ),
       ),
       ...invoices.map(
         (inv) => _RecycleRecord(
-          inv.id,
-          '${_tr(context, 'Invoice')} #${inv.invoiceNumber}',
-          _rupees(inv.subtotalPaise - inv.discountPaise + inv.interestPaise),
-          () => ref
+          id: inv.id,
+          kind: 'invoice',
+          title: '${_tr(context, 'Invoice')} #${inv.invoiceNumber}',
+          subtitle:
+              '${_tr(context, 'Customer')}: ${customersById[inv.customerId]?.name ?? _tr(context, 'Unknown customer')} • ${_rupees(inv.subtotalPaise - inv.discountPaise + inv.interestPaise)}',
+          deletedAt: inv.deletedAt!,
+          searchText:
+              '${inv.invoiceNumber} ${customersById[inv.customerId]?.name ?? ''} ${inv.customerId}',
+          restore: () => ref
               .read(invoiceRepositoryProvider)
               .restoreInvoice(businessId: widget.businessId, invoiceId: inv.id),
         ),
       ),
       ...expenses.map(
         (e) => _RecycleRecord(
-          e.id,
-          '${_tr(context, 'Expense')}: ${_rupees(e.amountPaise)}',
-          e.category,
-          () => ref
+          id: e.id,
+          kind: 'expense',
+          title: '${_tr(context, 'Expense')}: ${_rupees(e.amountPaise)}',
+          subtitle: e.category,
+          deletedAt: e.deletedAt!,
+          searchText: '${e.category} ${e.description ?? ''}',
+          restore: () => ref
               .read(expenseRepositoryProvider)
               .restore(businessId: widget.businessId, id: e.id),
         ),
       ),
       ...income.map(
         (inc) => _RecycleRecord(
-          inc.id,
-          '${_tr(context, 'Income')}: ${_rupees(inc.amountPaise)}',
-          inc.description ?? '',
-          () => ref
+          id: inc.id,
+          kind: 'income',
+          title: '${_tr(context, 'Income')}: ${_rupees(inc.amountPaise)}',
+          subtitle: inc.description ?? '',
+          deletedAt: inc.deletedAt!,
+          searchText: inc.description ?? '',
+          restore: () => ref
               .read(incomeRepositoryProvider)
               .restore(businessId: widget.businessId, id: inc.id),
         ),
       ),
     ];
+    records.sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
+    return records;
   }
 
   @override
@@ -2011,6 +2070,16 @@ class _RecycleBinTabState extends ConsumerState<_RecycleBinTab> {
           message: _tr(context, 'Deleted items will appear here.'),
         );
       }
+      final query = _searchQuery.trim().toLowerCase();
+      final filtered = records.where((record) {
+        final matchesType = _typeFilter == 'all' || record.kind == _typeFilter;
+        final matchesSearch =
+            query.isEmpty ||
+            record.searchText.toLowerCase().contains(query) ||
+            record.title.toLowerCase().contains(query) ||
+            record.subtitle.toLowerCase().contains(query);
+        return matchesType && matchesSearch;
+      }).toList();
       return Column(
         children: [
           Container(
@@ -2065,39 +2134,124 @@ class _RecycleBinTabState extends ConsumerState<_RecycleBinTab> {
               ],
             ),
           ),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-              itemCount: records.length,
-              itemBuilder: (context, index) {
-                final record = records[index];
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    leading: const Icon(Icons.delete_outline),
-                    title: Text(record.title),
-                    subtitle: Text(record.subtitle),
-                    trailing: TextButton(
-                      onPressed: () async {
-                        await record.restore();
-                        if (!context.mounted) return;
-                        setState(() => _records = _load());
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(_tr(context, 'Record restored')),
-                          ),
-                        );
-                      },
-                      child: Text(_tr(context, 'Restore')),
-                    ),
-                  ),
-                );
-              },
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _searchQuery = value),
+              decoration: InputDecoration(
+                labelText: _tr(context, 'Search deleted records'),
+                hintText: _tr(context, 'Customer, invoice number, category'),
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: _tr(context, 'Clear search'),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                        icon: const Icon(Icons.clear),
+                      ),
+                border: const OutlineInputBorder(),
+              ),
             ),
+          ),
+          SizedBox(
+            height: 42,
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              scrollDirection: Axis.horizontal,
+              children: [
+                _typeChip(context, 'all', _tr(context, 'All')),
+                _typeChip(context, 'customer', _tr(context, 'Customers')),
+                _typeChip(context, 'invoice', _tr(context, 'Invoices')),
+                _typeChip(context, 'expense', _tr(context, 'Expenses')),
+                _typeChip(context, 'income', _tr(context, 'Income')),
+              ],
+            ),
+          ),
+          Expanded(
+            child: filtered.isEmpty
+                ? _EmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: _tr(context, 'No matching deleted records'),
+                    message: _tr(
+                      context,
+                      'Try a different search or clear the filters.',
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                    itemCount: filtered.length,
+                    itemBuilder: (context, index) {
+                      final record = filtered[index];
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          leading: Icon(_iconFor(record.kind)),
+                          title: Text(record.title),
+                          subtitle: Text(
+                            '${record.subtitle}\n${_tr(context, 'Deleted on')}: ${DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()).format(record.deletedAt.toLocal())}',
+                          ),
+                          trailing: TextButton(
+                            onPressed: () async {
+                              await record.restore();
+                              if (!context.mounted) return;
+                              setState(() => _records = _load());
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    _tr(context, 'Record restored'),
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Text(_tr(context, 'Restore')),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       );
     },
   );
-}
 
+  Widget _typeChip(BuildContext context, String value, String label) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(
+          label,
+          style: TextStyle(
+            color: _typeFilter == value ? colors.onPrimary : colors.onSurface,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        selectedColor: colors.primary,
+        backgroundColor: colors.surfaceContainerHighest,
+        side: BorderSide(color: colors.outlineVariant),
+        selected: _typeFilter == value,
+        onSelected: (_) => setState(() => _typeFilter = value),
+      ),
+    );
+  }
+
+  IconData _iconFor(String kind) {
+    switch (kind) {
+      case 'customer':
+        return Icons.person_outline;
+      case 'invoice':
+        return Icons.receipt_long_outlined;
+      case 'expense':
+        return Icons.arrow_downward_rounded;
+      case 'income':
+        return Icons.arrow_upward_rounded;
+      default:
+        return Icons.delete_outline;
+    }
+  }
+}

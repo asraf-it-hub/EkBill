@@ -492,7 +492,7 @@ class _DiagnosticsSheet extends ConsumerWidget {
                       onPressed: () async {
                         final uri = Uri(
                           scheme: 'mailto',
-                          path: 'onebill.support@gmail.com',
+                          path: 'ekbill.support@gmail.com',
                           queryParameters: {
                             'subject': 'EkBill support request',
                             'body':

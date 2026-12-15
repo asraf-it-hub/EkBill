@@ -1,5 +1,80 @@
 part of '../app.dart';
 
+class _BusinessAvatar extends StatelessWidget {
+  const _BusinessAvatar({
+    required this.logoImage,
+    required this.initial,
+    required this.radius,
+  });
+
+  final String? logoImage;
+  final String initial;
+  final double radius;
+
+  static final Map<String, Future<Uint8List>> _remoteLogoCache = {};
+
+  Future<Uint8List> _loadRemoteLogo(String path) {
+    return _remoteLogoCache.putIfAbsent(
+      path,
+      () => Supabase.instance.client.storage
+          .from('paper-receipts')
+          .download(path),
+    );
+  }
+
+  Widget _fallback(BuildContext context) {
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+      foregroundColor: Theme.of(context).colorScheme.primary,
+      child: Text(
+        initial,
+        style: TextStyle(fontSize: radius * 0.8, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+
+  Widget _image(BuildContext context, ImageProvider<Object> image) {
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      backgroundImage: image,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final raw = logoImage?.trim();
+    if (raw == null || raw.isEmpty) return _fallback(context);
+
+    if (raw.startsWith('data:image/') || raw.length > 500) {
+      try {
+        final encoded = raw.contains(',') ? raw.split(',').last : raw;
+        return _image(context, MemoryImage(base64Decode(encoded)));
+      } catch (_) {}
+    }
+
+    final localFile = File(raw);
+    if (localFile.existsSync()) return _image(context, FileImage(localFile));
+
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (AppEnvironment.cloudConfigured &&
+        userId != null &&
+        raw.startsWith('$userId/')) {
+      return FutureBuilder<Uint8List>(
+        future: _loadRemoteLogo(raw),
+        builder: (context, snapshot) {
+          if (snapshot.hasData) {
+            return _image(context, MemoryImage(snapshot.data!));
+          }
+          return _fallback(context);
+        },
+      );
+    }
+    return _fallback(context);
+  }
+}
+
 class _HomeScreen extends ConsumerStatefulWidget {
   const _HomeScreen({required this.session});
   final LocalSession session;
@@ -130,7 +205,9 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
     }
     if (!_permissionExplainerShown && mounted) {
       _permissionExplainerShown = true;
-      ref.read(notificationServiceProvider).requestPermissionWithExplainer(context);
+      ref
+          .read(notificationServiceProvider)
+          .requestPermissionWithExplainer(context);
     }
     unawaited(_maybeShowLocalFirstOnboarding());
   }
@@ -206,6 +283,13 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
           .switchBusiness(sessionId: widget.session.id, businessId: businessId);
     }
     if (!mounted) return;
+    final businessName =
+        (await ref.read(businessesProvider(widget.session.accountId!).future))
+            .where((business) => business.id == targetBizId)
+            .map((business) => business.name)
+            .firstOrNull;
+    if (!mounted) return;
+    final reportsLabel = _tr(context, 'Reports');
     Navigator.of(context).popUntil((route) => route.isFirst);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -216,7 +300,13 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
             );
             final customers = ref.watch(customersProvider(targetBizId));
             return Scaffold(
-              appBar: AppBar(title: Text(_tr(context, 'Reports'))),
+              appBar: AppBar(
+                title: Text(
+                  businessName == null || businessName.trim().isEmpty
+                      ? reportsLabel
+                      : '$reportsLabel · ${businessName.trim()}',
+                ),
+              ),
               body: _ReportsTab(
                 businessId: targetBizId,
                 summary: summary,
@@ -285,12 +375,9 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
       final items = await (db.select(
         db.invoiceItems,
       )..where((it) => it.invoiceId.equals(inv.id))).get();
-      final pdfBytes = await ref.read(pdfInvoiceServiceProvider).generate(
-        business: biz,
-        customer: cust,
-        invoice: inv,
-        items: items,
-      );
+      final pdfBytes = await ref
+          .read(pdfInvoiceServiceProvider)
+          .generate(business: biz, customer: cust, invoice: inv, items: items);
       final dir = await getTemporaryDirectory();
       final fileName = InvoiceFileNameService.generate(
         businessName: biz.name,
@@ -396,7 +483,9 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
   void _subscribeToSyncQueue(String? businessId) {
     _syncQueueSubscription?.close();
     _syncQueueSubscription = null;
-    if (businessId == null || businessId.isEmpty || !AppEnvironment.cloudConfigured) {
+    if (businessId == null ||
+        businessId.isEmpty ||
+        !AppEnvironment.cloudConfigured) {
       return;
     }
     _syncQueueSubscription = ref.listenManual<AsyncValue<SyncQueueStatus>>(
@@ -754,9 +843,9 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
                     const SizedBox(height: 12),
                     Text(
                       _tr(context, 'Unlock EkBill'),
-                      style: Theme.of(
-                        context,
-                      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     SizedBox(
@@ -871,13 +960,16 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
       businessBillingSummaryProvider(session.activeBusinessId!),
     );
     final businesses = ref.watch(businessesProvider(accountId));
-    final activeName = businesses.maybeWhen(
+    final activeBusiness = businesses.maybeWhen(
       data: (items) => items
           .where((business) => business.id == session.activeBusinessId)
-          .map((business) => business.name)
           .firstOrNull,
       orElse: () => null,
     );
+    final activeName = activeBusiness?.name;
+    final activeInitial =
+        (activeName?.trim().isNotEmpty == true ? activeName!.trim()[0] : 'E')
+            .toUpperCase();
     return PopScope<void>(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -885,7 +977,25 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(activeName ?? 'EkBill'),
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _BusinessAvatar(
+                logoImage: activeBusiness?.logoImage,
+                initial: activeInitial,
+                radius: 15,
+              ),
+              const SizedBox(width: 9),
+              Flexible(
+                child: Text(
+                  activeName ?? 'EkBill',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
           actions: [
             if (AppEnvironment.cloudConfigured)
               IconButton(
@@ -954,7 +1064,25 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
                     (business) => CheckedPopupMenuItem(
                       value: business.id,
                       checked: business.id == session.activeBusinessId,
-                      child: Text(business.name),
+                      child: Row(
+                        children: [
+                          _BusinessAvatar(
+                            logoImage: business.logoImage,
+                            initial: business.name.trim().isNotEmpty
+                                ? business.name.trim()[0].toUpperCase()
+                                : 'E',
+                            radius: 14,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              business.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const PopupMenuDivider(),
@@ -1177,13 +1305,16 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
                   final existing = await showModalBottomSheet<Customer>(
                     context: context,
                     isScrollControlled: true,
-                    builder: (_) =>
-                        _AddCustomerSheet(businessId: session.activeBusinessId!),
+                    builder: (_) => _AddCustomerSheet(
+                      businessId: session.activeBusinessId!,
+                    ),
                   );
                   if (existing != null && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(_tr(context, 'This customer already exists')),
+                        content: Text(
+                          _tr(context, 'This customer already exists'),
+                        ),
                         duration: const Duration(seconds: 2),
                       ),
                     );
@@ -1348,7 +1479,7 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
           content: Text(
             _tr(
               dialogContext,
-              'Some changes for this account are still waiting to sync. Sync them before signing out to keep your data current.',
+              'Some changes exist only on this device and are not backed up yet. Choose Keep local data and sign out to preserve them, or Sync now to back them up.',
             ),
           ),
           actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
@@ -1367,7 +1498,9 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(50),
                   ),
-                  child: Text(_tr(dialogContext, 'Keep data and sign out')),
+                  child: Text(
+                    _tr(dialogContext, 'Keep local data and sign out'),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 FilledButton(
@@ -1447,7 +1580,7 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
               content: Text(
                 _tr(
                   dialogContext,
-                  'Your unsynchronized data will be kept safely on this device and restored when you sign in to this same account again. You can cancel and try again later.',
+                  'Sync could not finish. These changes are still only on this device and are not backed up yet. Keep the local data and sign out, or cancel and try again.',
                 ),
               ),
               actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
@@ -1466,7 +1599,9 @@ class _HomeScreenState extends ConsumerState<_HomeScreen>
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(50),
                       ),
-                      child: Text(_tr(dialogContext, 'Keep data and sign out')),
+                      child: Text(
+                        _tr(dialogContext, 'Keep local data and sign out'),
+                      ),
                     ),
                   ],
                 ),
@@ -2082,4 +2217,3 @@ class _CombinedIncomeItem {
   final DateTime date;
   final int amountPaise;
 }
-

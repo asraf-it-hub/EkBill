@@ -35,8 +35,8 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
         }
         if (_email.text.isEmpty && _password.text.isEmpty) {
           try {
-            final cred =
-                await AppCredentialManager.instance.getSavedCredential();
+            final cred = await AppCredentialManager.instance
+                .getSavedCredential();
             if (cred != null && mounted) {
               setState(() {
                 _email.text = cred.email;
@@ -60,10 +60,13 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
     final email = _email.text.trim();
     if (email.isEmpty || _emailValidator(email) != null) {
       setState(() {
-        _authErrorDetails = const AuthErrorDetails(
+        _authErrorDetails = AuthErrorDetails(
           type: AuthErrorType.somethingWentWrong,
-          title: 'Email required',
-          message: 'Please enter a valid email address to reset password.',
+          title: _tr(context, 'Email required'),
+          message: _tr(
+            context,
+            'Please enter a valid email address to reset password.',
+          ),
         );
       });
       return;
@@ -134,7 +137,10 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
     try {
       final auth = ref.read(authServiceProvider);
       if (_registering) {
-        final hasSession = await auth.register(email: email, password: password);
+        final hasSession = await auth.register(
+          email: email,
+          password: password,
+        );
         if (!hasSession) {
           if (mounted) {
             await showDialog<void>(
@@ -813,7 +819,7 @@ class _LegalSupportFooter extends StatelessWidget {
           label: Text(_tr(context, 'Terms of Service'), style: style),
         ),
         TextButton.icon(
-          onPressed: () => _launch(context, 'mailto:onebill.support@gmail.com'),
+          onPressed: () => _launch(context, 'mailto:ekbill.support@gmail.com'),
           icon: const Icon(Icons.support_agent_outlined, size: 15),
           label: Text(_tr(context, 'Support'), style: style),
         ),
@@ -1010,7 +1016,7 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
             setState(() {
               _restoreError = _cleanErrorMessage(
                 error,
-                'Could not restore cloud data',
+                _tr(context, 'Could not restore cloud data'),
               );
             });
           }
@@ -1052,7 +1058,7 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
         setState(() {
           _restoreError = _cleanErrorMessage(
             error,
-            'Could not restore cloud data',
+            _tr(context, 'Could not restore cloud data'),
           );
         });
       }
@@ -1068,10 +1074,7 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
         icon: const Icon(Icons.logout_rounded),
         title: Text(_tr(ctx, 'Sign Out')),
         content: Text(
-          _tr(
-            ctx,
-            'Are you sure you want to sign out of your EkBill account?',
-          ),
+          _tr(ctx, 'Are you sure you want to sign out of your EkBill account?'),
         ),
         actions: [
           TextButton(
@@ -1451,4 +1454,3 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
     );
   }
 }
-

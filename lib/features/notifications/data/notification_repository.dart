@@ -296,10 +296,24 @@ class NotificationRepository {
         );
   }
 
-  Future<void> cleanupOldNotifications([int retentionDays = 365]) async {
+  Future<void> cleanupOldNotifications([
+    int retentionDays = 365,
+    String? businessId,
+  ]) async {
     final cutoff = DateTime.now().subtract(Duration(days: retentionDays));
-    await (_db.delete(
-      _db.appNotifications,
-    )..where((tbl) => tbl.createdAt.isSmallerThan(Variable(cutoff)))).go();
+    final query = _db.delete(_db.appNotifications)
+      ..where((tbl) => tbl.createdAt.isSmallerThan(Variable(cutoff)));
+    final accountId = await _resolveAccountId(businessId: businessId);
+    query.where(
+      accountId == null
+          ? (tbl) => tbl.accountId.isNull()
+          : (tbl) => tbl.accountId.equals(accountId),
+    );
+    if (businessId != null && businessId.isNotEmpty) {
+      // A cleanup requested for one business must never remove notifications
+      // belonging to another business. Account-wide notifications are kept.
+      query.where((tbl) => tbl.businessId.equals(businessId));
+    }
+    await query.go();
   }
 }

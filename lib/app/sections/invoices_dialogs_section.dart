@@ -5,35 +5,6 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
   final String businessId;
   final Invoice invoice;
 
-  Future<void> _preview(
-    BuildContext context,
-    WidgetRef ref,
-    Invoice invoice,
-  ) async {
-    try {
-      final (bytes, business, customer) = await _pdfData(ref, invoice);
-      final fileName = InvoiceFileNameService.generate(
-        businessName: business.name,
-        customerName: customer.name,
-        invoiceNumber: invoice.invoiceNumber,
-      );
-      await Printing.layoutPdf(onLayout: (_) async => bytes, name: fileName);
-    } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              _cleanErrorMessage(
-                error,
-                _tr(context, 'Could not generate invoice PDF'),
-              ),
-            ),
-          ),
-        );
-      }
-    }
-  }
-
   Future<void> _share(
     BuildContext context,
     WidgetRef ref,
@@ -78,41 +49,6 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
           _cleanErrorMessage(
             error,
             _tr(context, 'Could not share invoice PDF'),
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> _printPaperReceipt(
-    BuildContext context,
-    WidgetRef ref,
-    Invoice invoice,
-  ) async {
-    final receiptImage = invoice.paperReceiptImage;
-    if (receiptImage == null || receiptImage.trim().isEmpty) return;
-    try {
-      final (_, business, customer) = await _pdfData(ref, invoice);
-      final bytes = await ref
-          .read(pdfInvoiceServiceProvider)
-          .generatePaperReceiptPdf(
-            business: business,
-            customer: customer,
-            invoice: invoice,
-            paperReceiptImage: receiptImage,
-          );
-      final fileName = 'Receipt_${invoice.invoiceNumber}.pdf';
-      await Printing.layoutPdf(onLayout: (_) async => bytes, name: fileName);
-    } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              _cleanErrorMessage(
-                error,
-                _tr(context, 'Could not print receipt'),
-              ),
-            ),
           ),
         );
       }
@@ -175,7 +111,48 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
     }
   }
 
-  void _openReceiptViewer(BuildContext context, String rawImage) {
+  Future<void> _downloadPaperReceipt(
+    BuildContext context,
+    WidgetRef ref,
+    Invoice invoice,
+  ) async {
+    final receiptImage = invoice.paperReceiptImage;
+    if (receiptImage == null || receiptImage.trim().isEmpty) return;
+    final downloadTitle = _tr(context, 'Download Paper Receipt');
+    final savedMessage = _tr(context, 'Paper receipt PDF saved');
+    final errorMessage = _tr(context, 'Could not download paper receipt');
+    try {
+      final (_, business, customer) = await _pdfData(ref, invoice);
+      final bytes = await ref
+          .read(pdfInvoiceServiceProvider)
+          .generatePaperReceiptPdf(
+            business: business,
+            customer: customer,
+            invoice: invoice,
+            paperReceiptImage: receiptImage,
+          );
+      final fileName = 'Receipt_${invoice.invoiceNumber}.pdf';
+      final savedUri = await FilePicker.saveFile(
+        dialogTitle: downloadTitle,
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: 'application/pdf',
+      );
+      if (savedUri != null && context.mounted) {
+        AppToast.showSuccess(context, savedMessage);
+      }
+    } catch (error) {
+      if (context.mounted) {
+        AppToast.showError(context, _cleanErrorMessage(error, errorMessage));
+      }
+    }
+  }
+
+  void _openReceiptViewer(
+    BuildContext context,
+    WidgetRef ref,
+    Invoice invoice,
+  ) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -201,6 +178,12 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
+                      tooltip: _tr(context, 'Download Paper Receipt'),
+                      onPressed: () =>
+                          _downloadPaperReceipt(context, ref, invoice),
+                      icon: const Icon(Icons.download_outlined),
+                    ),
+                    IconButton(
                       onPressed: () => Navigator.pop(ctx),
                       icon: const Icon(Icons.close),
                     ),
@@ -215,7 +198,7 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
                       child: InteractiveViewer(
                         minScale: 0.5,
                         maxScale: 4.0,
-                        child: _buildReceiptWidget(rawImage),
+                        child: _buildReceiptWidget(invoice.paperReceiptImage!),
                       ),
                     ),
                   ),
@@ -358,11 +341,11 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(_tr(context, 'Void invoice?')),
+        title: Text(_tr(context, 'Delete invoice?')),
         content: Text(
           _tr(
             context,
-            'This removes the invoice from active totals and lists. Its items and audit history remain stored. An invoice with payments cannot be voided.',
+            'This moves the invoice to the Recycle Bin. Its items and payment history remain stored, and it will no longer appear in active totals or lists.',
           ),
         ),
         actions: [
@@ -372,7 +355,7 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(_tr(context, 'Void invoice')),
+            child: Text(_tr(context, 'Delete invoice')),
           ),
         ],
       ),
@@ -389,7 +372,10 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              _cleanErrorMessage(error, _tr(context, 'Could not void invoice')),
+              _cleanErrorMessage(
+                error,
+                _tr(context, 'Could not delete invoice'),
+              ),
             ),
           ),
         );
@@ -406,15 +392,19 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
         .maybeWhen(data: (value) => value, orElse: () => null);
     final invoice = liveInvoice ?? this.invoice;
     final repository = ref.read(invoiceRepositoryProvider);
+    final businessName = ref
+        .watch(businessByIdProvider(businessId))
+        .valueOrNull
+        ?.name
+        .trim();
     final items = ref.watch(invoiceItemsProvider(invoice.id));
     final payments = ref.watch(
       invoicePaymentsProvider((businessId: businessId, invoiceId: invoice.id)),
     );
     final customers =
         ref.watch(customersProvider(businessId)).valueOrNull ?? [];
-    final customer = ref
-            .watch(customerByIdProvider(invoice.customerId))
-            .valueOrNull ??
+    final customer =
+        ref.watch(customerByIdProvider(invoice.customerId)).valueOrNull ??
         customers.cast<Customer?>().firstWhere(
           (c) => c?.id == invoice.customerId,
           orElse: () => null,
@@ -446,6 +436,21 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
+                      if (businessName != null && businessName.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          businessName,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                       const SizedBox(height: 2),
                       Text(
                         invoice.invoiceNumber,
@@ -570,8 +575,7 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
                 invoice.paperReceiptImage!.trim().isNotEmpty) ...[
               InkWell(
                 borderRadius: BorderRadius.circular(12),
-                onTap: () =>
-                    _openReceiptViewer(context, invoice.paperReceiptImage!),
+                onTap: () => _openReceiptViewer(context, ref, invoice),
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   margin: const EdgeInsets.only(bottom: 14),
@@ -675,44 +679,16 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
 
                     Widget actionIcon(String key, IconData icon) =>
                         activeAction == key
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Icon(icon, size: 20);
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(icon, size: 20);
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(46),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          onPressed: activeAction != null
-                              ? null
-                              : () => runAction(
-                                  'preview',
-                                  () => _preview(context, ref, invoice),
-                                ),
-                          icon: actionIcon(
-                            'preview',
-                            Icons.picture_as_pdf_outlined,
-                          ),
-                          label: Text(
-                            _tr(context, 'PDF / Preview'),
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
                         OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size.fromHeight(46),
@@ -737,36 +713,6 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
                         ),
                         if (invoice.paperReceiptImage != null &&
                             invoice.paperReceiptImage!.trim().isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(46),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                            onPressed: activeAction != null
-                                ? null
-                                : () => runAction(
-                                    'printReceipt',
-                                    () => _printPaperReceipt(
-                                      context,
-                                      ref,
-                                      invoice,
-                                    ),
-                                  ),
-                            icon: actionIcon(
-                              'printReceipt',
-                              Icons.print_outlined,
-                            ),
-                            label: Text(
-                              _tr(context, 'Print Paper Receipt'),
-                              style: const TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
                           const SizedBox(height: 8),
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
@@ -843,9 +789,9 @@ class _InvoiceDetailsSheet extends ConsumerWidget {
                       ),
                     ),
                     onPressed: () => _confirmVoid(context, ref, invoice),
-                    icon: const Icon(Icons.block_outlined, size: 20),
+                    icon: const Icon(Icons.delete_outline, size: 20),
                     label: Text(
-                      _tr(context, 'Void Invoice'),
+                      _tr(context, 'Delete Invoice'),
                       style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
@@ -1499,7 +1445,9 @@ class _EditInvoiceDetailsSheetState
   }
 
   String _computeItemsSnapshot() => items
-      .map((i) => '${i.description.text}|${i.quantity.text}|${i.unitPrice.text}')
+      .map(
+        (i) => '${i.description.text}|${i.quantity.text}|${i.unitPrice.text}',
+      )
       .join(';');
 
   Future<void> _loadItems() async {
@@ -2119,8 +2067,8 @@ class _EditInvoiceDetailsSheetState
                         _loadingItems
                             ? _tr(context, 'Loading...')
                             : saving
-                                ? _tr(context, 'Saving...')
-                                : _tr(context, 'Save changes'),
+                            ? _tr(context, 'Saving...')
+                            : _tr(context, 'Save changes'),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -2661,8 +2609,8 @@ class _RecordPaymentSheetState extends ConsumerState<_RecordPaymentSheet> {
                           ? null
                           : () {
                               setState(() {
-                                _amount.text =
-                                    (_remaining / 100).toStringAsFixed(2);
+                                _amount.text = (_remaining / 100)
+                                    .toStringAsFixed(2);
                               });
                             },
                       child: Text(_tr(context, 'Use full balance')),
@@ -3511,9 +3459,9 @@ class _InvoiceItemDraft {
   int get quantityMilliunits => _parseQuantityMilliunits(quantity.text);
   int get lineTotalPaise =>
       ((BigInt.from(quantityMilliunits) *
-                  BigInt.from(_tryParseRupees(unitPrice.text)) +
-              BigInt.from(500)) ~/
-          BigInt.from(1000))
+                      BigInt.from(_tryParseRupees(unitPrice.text)) +
+                  BigInt.from(500)) ~/
+              BigInt.from(1000))
           .toInt();
   InvoiceLineInput toInput() => InvoiceLineInput(
     description: description.text,
@@ -4177,11 +4125,7 @@ class _LoadingScreen extends StatelessWidget {
 }
 
 class _ErrorScreen extends StatelessWidget {
-  const _ErrorScreen({
-    required this.message,
-    this.onRetry,
-    this.onSignOut,
-  });
+  const _ErrorScreen({required this.message, this.onRetry, this.onSignOut});
   final String message;
   final VoidCallback? onRetry;
   final VoidCallback? onSignOut;
@@ -4205,9 +4149,9 @@ class _ErrorScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   _tr(context, 'Unable to Load Workspace'),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
@@ -4311,7 +4255,12 @@ int _parseRupees(String value) {
   final rupees = int.tryParse(parts.first) ?? 0;
   final paise = parts.length == 1
       ? 0
-      : (int.tryParse(parts[1].length > 2 ? parts[1].substring(0, 2) : parts[1].padRight(2, '0')) ?? 0);
+      : (int.tryParse(
+              parts[1].length > 2
+                  ? parts[1].substring(0, 2)
+                  : parts[1].padRight(2, '0'),
+            ) ??
+            0);
   return rupees * 100 + paise;
 }
 
@@ -4328,7 +4277,12 @@ int _parseQuantityMilliunits(String value) {
   final whole = int.tryParse(parts.first) ?? 0;
   final fraction = parts.length == 1
       ? 0
-      : (int.tryParse(parts[1].length > 3 ? parts[1].substring(0, 3) : parts[1].padRight(3, '0')) ?? 0);
+      : (int.tryParse(
+              parts[1].length > 3
+                  ? parts[1].substring(0, 3)
+                  : parts[1].padRight(3, '0'),
+            ) ??
+            0);
   return whole * 1000 + fraction;
 }
 

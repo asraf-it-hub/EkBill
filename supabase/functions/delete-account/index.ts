@@ -20,6 +20,18 @@ const reply = (body: unknown, status = 200, origin: string | null = null) => new
   { status, headers: { ...corsHeaders(origin), 'Content-Type': 'application/json' } },
 );
 
+// Prefer Supabase's current JSON key bundles while retaining compatibility
+// with the legacy names already used by deployed projects.
+const getKey = (bundleName: string, legacyName: string) => {
+  try {
+    const bundle = JSON.parse(Deno.env.get(bundleName) ?? '');
+    if (typeof bundle?.default === 'string' && bundle.default) return bundle.default;
+  } catch (_) {
+    // The bundle is optional or is not JSON in an older environment.
+  }
+  return Deno.env.get(legacyName);
+};
+
 Deno.serve(async (request) => {
   const origin = request.headers.get('Origin');
   if (request.method === 'OPTIONS') {
@@ -36,8 +48,8 @@ Deno.serve(async (request) => {
   if (!token) return reply({ error: 'Missing bearer token.' }, 401, origin);
 
   const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const anonKey = getKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY');
+  const serviceKey = getKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
 
   if (!url || !anonKey || !serviceKey) {
     console.error('Delete-account function secrets are incomplete.');

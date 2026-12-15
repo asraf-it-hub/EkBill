@@ -18,10 +18,9 @@ class CustomerRepository {
             ..orderBy([(c) => OrderingTerm.asc(c.name)]))
           .watch();
 
-  Stream<Customer?> watchCustomer(String customerId) =>
-      (_database.select(_database.customers)
-            ..where((c) => c.id.equals(customerId)))
-          .watchSingleOrNull();
+  Stream<Customer?> watchCustomer(String customerId) => (_database.select(
+    _database.customers,
+  )..where((c) => c.id.equals(customerId))).watchSingleOrNull();
 
   Future<String> create({
     required String businessId,
@@ -188,6 +187,31 @@ class CustomerRepository {
   }) async {
     final now = DateTime.now().toUtc();
     await _database.transaction(() async {
+      final deletedCustomer =
+          await (_database.select(_database.customers)..where(
+                (entry) =>
+                    entry.id.equals(customerId) &
+                    entry.businessId.equals(businessId) &
+                    entry.deletedAt.isNotNull(),
+              ))
+              .getSingleOrNull();
+      if (deletedCustomer == null) {
+        throw StateError('Deleted customer not found.');
+      }
+      final activePhoneOwner =
+          await (_database.select(_database.customers)..where(
+                (entry) =>
+                    entry.businessId.equals(businessId) &
+                    entry.phone.equals(deletedCustomer.phone) &
+                    entry.deletedAt.isNull() &
+                    entry.id.equals(customerId).not(),
+              ))
+              .getSingleOrNull();
+      if (activePhoneOwner != null) {
+        throw StateError(
+          'This phone number is already used by another active customer. Restore was cancelled to protect customer records.',
+        );
+      }
       final changed =
           await (_database.update(_database.customers)..where(
                 (entry) =>
@@ -220,6 +244,7 @@ class CustomerRepository {
     }
     return normalizedPhone;
   }
+
   String? _blankToNull(String? value) =>
       value == null || value.trim().isEmpty ? null : value.trim();
 

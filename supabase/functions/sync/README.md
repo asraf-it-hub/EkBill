@@ -32,4 +32,4 @@ The function expects an authenticated `POST` request:
 
 The response contains `acknowledgedOperationIds`, `conflicts`, and per-operation `failed` entries. Each ACK is returned only after `apply_sync_operation` has applied the entity mutation and inserted the immutable receipt in the same PostgreSQL transaction.
 
-The Dashboard automatically supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Keep the service-role key in Supabase secrets only.
+The Dashboard supplies `SUPABASE_URL` and current JSON key bundles (`SUPABASE_PUBLISHABLE_KEYS` and `SUPABASE_SECRET_KEYS`) to Edge Functions. This implementation also accepts the legacy `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` names for compatibility. Keep the secret/service key in Supabase secrets only and never expose it to the app.

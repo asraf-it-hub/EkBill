@@ -333,6 +333,23 @@ class BackupService {
       }
     }
 
+    List requireCollection(String key, {bool optional = false}) {
+      final value = decoded[key];
+      if (value == null && optional) return <dynamic>[];
+      if (value is! List) {
+        throw FormatException('Missing or invalid backup collection: $key.');
+      }
+      requireList(key, value);
+      return value;
+    }
+
+    void requireDate(Object? value, String field, {bool optional = false}) {
+      if (value == null && optional) return;
+      if (value is! String || DateTime.tryParse(value) == null) {
+        throw FormatException('Invalid date in backup field: $field.');
+      }
+    }
+
     int nonNegativeInt(Object? value, String field) {
       if (value is! num ||
           !value.isFinite ||
@@ -353,31 +370,21 @@ class BackupService {
       return parsed;
     }
 
-    final businesses = decoded['businesses'] as List? ?? [];
+    final businesses = requireCollection('businesses');
     String bizName = 'Unknown Business';
     if (businesses.isNotEmpty && businesses.first is Map) {
-      bizName = (businesses.first['name'] as String?)?.trim() ?? bizName;
+      final name = businesses.first['name'];
+      if (name is String && name.trim().isNotEmpty) bizName = name.trim();
     }
 
-    final customers = decoded['customers'] as List? ?? [];
-    final invoices = decoded['invoices'] as List? ?? [];
-    final invoiceItems = decoded['invoiceItems'] as List? ?? [];
-    final payments = decoded['payments'] as List? ?? [];
-    final income = decoded['income'] as List? ?? [];
-    final expenses = decoded['expenses'] as List? ?? [];
-    final paperReceipts = decoded['paperReceipts'] as List? ?? [];
-    for (final entry in {
-      'businesses': businesses,
-      'customers': customers,
-      'invoices': invoices,
-      'invoiceItems': invoiceItems,
-      'payments': payments,
-      'income': income,
-      'expenses': expenses,
-      'paperReceipts': paperReceipts,
-    }.entries) {
-      requireList(entry.key, entry.value);
-    }
+    final customers = requireCollection('customers');
+    final invoices = requireCollection('invoices');
+    final invoiceItems = requireCollection('invoiceItems');
+    final payments = requireCollection('payments');
+    final income = requireCollection('income');
+    final expenses = requireCollection('expenses');
+    // Receipt collections were introduced after the earliest backup format.
+    final paperReceipts = requireCollection('paperReceipts', optional: true);
     for (final entry in {
       'businesses': businesses,
       'customers': customers,
@@ -414,6 +421,8 @@ class BackupService {
         throw const FormatException('Duplicate business ID in backup.');
       }
       stringValue(map['name'], 'businesses.name');
+      requireDate(map['createdAt'], 'businesses.createdAt', optional: true);
+      requireDate(map['updatedAt'], 'businesses.updatedAt', optional: true);
     }
     final customerIds = <String>{};
     for (final item in customers) {
@@ -426,6 +435,8 @@ class BackupService {
       stringValue(map['phone'], 'customers.phone');
       stringValue(map['email'], 'customers.email');
       stringValue(map['notes'], 'customers.notes');
+      requireDate(map['createdAt'], 'customers.createdAt', optional: true);
+      requireDate(map['updatedAt'], 'customers.updatedAt', optional: true);
     }
     final invoiceIds = <String>{};
     for (final item in invoices) {
@@ -454,6 +465,10 @@ class BackupService {
       requireId(map['customerId'], 'invoices.customerId');
       stringValue(map['invoiceNumber'], 'invoices.invoiceNumber');
       stringValue(map['notes'], 'invoices.notes');
+      requireDate(map['issuedAt'], 'invoices.issuedAt', optional: true);
+      requireDate(map['dueAt'], 'invoices.dueAt', optional: true);
+      requireDate(map['createdAt'], 'invoices.createdAt', optional: true);
+      requireDate(map['updatedAt'], 'invoices.updatedAt', optional: true);
     }
     for (final item in invoiceItems) {
       final map = Map<String, dynamic>.from(item as Map);
@@ -471,12 +486,30 @@ class BackupService {
       requireId(map['id'], 'payments.id');
       requireId(map['invoiceId'], 'payments.invoiceId');
       positiveInt(map['amountPaise'], 'payments.amountPaise');
+      requireDate(map['receivedAt'], 'payments.receivedAt', optional: true);
+      requireDate(map['createdAt'], 'payments.createdAt', optional: true);
     }
-    for (final item in [...income, ...expenses]) {
-      final map = Map<String, dynamic>.from(item as Map);
-      requireId(map['id'], 'financial-record.id');
-      positiveInt(map['amountPaise'], 'financial-record.amountPaise');
+    void validateFinancialRecords(
+      List records,
+      String collection,
+      String dateField,
+    ) {
+      final ids = <String>{};
+      for (final item in records) {
+        final map = Map<String, dynamic>.from(item as Map);
+        requireId(map['id'], '$collection.id');
+        if (!ids.add(map['id'] as String)) {
+          throw FormatException('Duplicate $collection ID in backup.');
+        }
+        positiveInt(map['amountPaise'], '$collection.amountPaise');
+        requireDate(map[dateField], '$collection.$dateField', optional: true);
+        requireDate(map['createdAt'], '$collection.createdAt', optional: true);
+        requireDate(map['updatedAt'], '$collection.updatedAt', optional: true);
+      }
     }
+
+    validateFinancialRecords(income, 'income', 'incomeDate');
+    validateFinancialRecords(expenses, 'expenses', 'expenseDate');
     for (final item in paperReceipts) {
       final map = Map<String, dynamic>.from(item as Map);
       requireId(map['id'], 'paperReceipts.id');
@@ -486,12 +519,65 @@ class BackupService {
         'paperReceipts.imageBase64',
         maxLength: 45 * 1024 * 1024,
       );
+      requireDate(
+        map['receiptDate'],
+        'paperReceipts.receiptDate',
+        optional: true,
+      );
+      requireDate(map['createdAt'], 'paperReceipts.createdAt', optional: true);
+      requireDate(map['updatedAt'], 'paperReceipts.updatedAt', optional: true);
+    }
+
+    final invoiceItemIds = <String>{};
+    for (final item in invoiceItems) {
+      final map = Map<String, dynamic>.from(item as Map);
+      if (!invoiceItemIds.add(map['id'] as String)) {
+        throw const FormatException('Duplicate invoice item ID in backup.');
+      }
+      if (!invoiceIds.contains(map['invoiceId'])) {
+        throw const FormatException(
+          'Invoice item references a missing invoice.',
+        );
+      }
+    }
+    final paymentIds = <String>{};
+    for (final item in payments) {
+      final map = Map<String, dynamic>.from(item as Map);
+      if (!paymentIds.add(map['id'] as String)) {
+        throw const FormatException('Duplicate payment ID in backup.');
+      }
+      if (!invoiceIds.contains(map['invoiceId'])) {
+        throw const FormatException('Payment references a missing invoice.');
+      }
+    }
+    for (final item in invoices) {
+      final map = Map<String, dynamic>.from(item as Map);
+      if (!customerIds.contains(map['customerId'])) {
+        throw const FormatException('Invoice references a missing customer.');
+      }
+    }
+    final receiptIds = <String>{};
+    for (final item in paperReceipts) {
+      final map = Map<String, dynamic>.from(item as Map);
+      if (!receiptIds.add(map['id'] as String)) {
+        throw const FormatException('Duplicate receipt ID in backup.');
+      }
+      if (!customerIds.contains(map['customerId'])) {
+        throw const FormatException('Receipt references a missing customer.');
+      }
     }
 
     DateTime? exportedAt;
-    final dtStr = decoded['exportedAt'] as String?;
+    final rawExportedAt = decoded['exportedAt'];
+    if (rawExportedAt != null && rawExportedAt is! String) {
+      throw const FormatException('Invalid backup export date.');
+    }
+    final dtStr = rawExportedAt as String?;
     if (dtStr != null) {
       exportedAt = DateTime.tryParse(dtStr);
+      if (exportedAt == null) {
+        throw const FormatException('Invalid backup export date.');
+      }
     }
 
     return BackupValidationResult(
@@ -573,18 +659,20 @@ class BackupService {
 
         final existingById = originalId.isNotEmpty
             ? await (_db.select(_db.customers)..where(
-                  (cust) =>
-                      cust.businessId.equals(targetBusinessId) &
-                      cust.id.equals(originalId),
-                )).getSingleOrNull()
+                    (cust) =>
+                        cust.businessId.equals(targetBusinessId) &
+                        cust.id.equals(originalId),
+                  ))
+                  .getSingleOrNull()
             : null;
         final existingByPhone = phone.isNotEmpty
             ? await (_db.select(_db.customers)..where(
-                  (cust) =>
-                      cust.businessId.equals(targetBusinessId) &
-                      cust.phone.equals(phone) &
-                      cust.deletedAt.isNull(),
-                )).getSingleOrNull()
+                    (cust) =>
+                        cust.businessId.equals(targetBusinessId) &
+                        cust.phone.equals(phone) &
+                        cust.deletedAt.isNull(),
+                  ))
+                  .getSingleOrNull()
             : null;
         final existing = existingById ?? existingByPhone;
         final effectiveId =
@@ -706,16 +794,19 @@ class BackupService {
 
         final existingById = originalId.isNotEmpty
             ? await (_db.select(_db.invoices)..where(
+                    (i) =>
+                        i.businessId.equals(targetBusinessId) &
+                        i.id.equals(originalId),
+                  ))
+                  .getSingleOrNull()
+            : null;
+        final existingByNumber =
+            await (_db.select(_db.invoices)..where(
                   (i) =>
                       i.businessId.equals(targetBusinessId) &
-                      i.id.equals(originalId),
-                )).getSingleOrNull()
-            : null;
-        final existingByNumber = await (_db.select(_db.invoices)..where(
-              (i) =>
-                  i.businessId.equals(targetBusinessId) &
-                  i.invoiceNumber.equals(invoiceNumber),
-            )).getSingleOrNull();
+                      i.invoiceNumber.equals(invoiceNumber),
+                ))
+                .getSingleOrNull();
         final existing = existingById ?? existingByNumber;
         final effectiveId =
             existing?.id ?? (originalId.isNotEmpty ? originalId : _uuid.v4());
@@ -742,8 +833,9 @@ class BackupService {
               final appDirectory = await getApplicationDocumentsDirectory();
               final receiptsDir = Directory('${appDirectory.path}/receipts');
               await receiptsDir.create(recursive: true);
-              final base64Data =
-                  receipt.contains(',') ? receipt.split(',').last : receipt;
+              final base64Data = receipt.contains(',')
+                  ? receipt.split(',').last
+                  : receipt;
               final bytes = base64Decode(base64Data);
               final file = File('${receiptsDir.path}/receipt_$effectiveId.jpg');
               await file.writeAsBytes(bytes, flush: true);
@@ -844,8 +936,8 @@ class BackupService {
         final originalItemId = (it['id'] as String?)?.trim() ?? '';
         final existingItem = originalItemId.isNotEmpty
             ? await (_db.select(_db.invoiceItems)
-                  ..where((item) => item.id.equals(originalItemId)))
-                .getSingleOrNull()
+                    ..where((item) => item.id.equals(originalItemId)))
+                  .getSingleOrNull()
             : null;
         final itemId =
             existingItem?.id ??
@@ -890,8 +982,8 @@ class BackupService {
         final originalPaymentId = (p['id'] as String?)?.trim() ?? '';
         final existingPayment = originalPaymentId.isNotEmpty
             ? await (_db.select(_db.payments)
-                  ..where((pm) => pm.id.equals(originalPaymentId)))
-                .getSingleOrNull()
+                    ..where((pm) => pm.id.equals(originalPaymentId)))
+                  .getSingleOrNull()
             : null;
         final paymentId =
             existingPayment?.id ??
@@ -973,23 +1065,25 @@ class BackupService {
         }
       }
       if (maxRestoredSeq > 0) {
-        final existingSeq = await (_db.select(
-          _db.invoiceSequences,
-        )..where((s) => s.businessId.equals(targetBusinessId)))
-            .getSingleOrNull();
+        final existingSeq =
+            await (_db.select(_db.invoiceSequences)
+                  ..where((s) => s.businessId.equals(targetBusinessId)))
+                .getSingleOrNull();
         if (existingSeq == null) {
-          await _db.into(_db.invoiceSequences).insert(
-            InvoiceSequencesCompanion.insert(
-              businessId: targetBusinessId,
-              lastSequence: Value(maxRestoredSeq),
-            ),
-          );
+          await _db
+              .into(_db.invoiceSequences)
+              .insert(
+                InvoiceSequencesCompanion.insert(
+                  businessId: targetBusinessId,
+                  lastSequence: Value(maxRestoredSeq),
+                ),
+              );
         } else if (maxRestoredSeq > existingSeq.lastSequence) {
-          await (_db.update(_db.invoiceSequences)
-                ..where((s) => s.businessId.equals(targetBusinessId)))
-              .write(InvoiceSequencesCompanion(
-                lastSequence: Value(maxRestoredSeq),
-              ));
+          await (_db.update(
+            _db.invoiceSequences,
+          )..where((s) => s.businessId.equals(targetBusinessId))).write(
+            InvoiceSequencesCompanion(lastSequence: Value(maxRestoredSeq)),
+          );
         }
       }
 
@@ -997,11 +1091,12 @@ class BackupService {
       for (final inc in incomeEntries) {
         final originalIncomeId = (inc['id'] as String?)?.trim() ?? '';
         final existingIncome = originalIncomeId.isNotEmpty
-            ? await (_db.select(_db.incomeEntries)
-                  ..where((e) =>
-                      e.id.equals(originalIncomeId) &
-                      e.businessId.equals(targetBusinessId)))
-                .getSingleOrNull()
+            ? await (_db.select(_db.incomeEntries)..where(
+                    (e) =>
+                        e.id.equals(originalIncomeId) &
+                        e.businessId.equals(targetBusinessId),
+                  ))
+                  .getSingleOrNull()
             : null;
         final incomeId =
             existingIncome?.id ??
@@ -1055,11 +1150,12 @@ class BackupService {
       for (final exp in expenses) {
         final originalExpenseId = (exp['id'] as String?)?.trim() ?? '';
         final existingExpense = originalExpenseId.isNotEmpty
-            ? await (_db.select(_db.expenses)
-                  ..where((e) =>
-                      e.id.equals(originalExpenseId) &
-                      e.businessId.equals(targetBusinessId)))
-                .getSingleOrNull()
+            ? await (_db.select(_db.expenses)..where(
+                    (e) =>
+                        e.id.equals(originalExpenseId) &
+                        e.businessId.equals(targetBusinessId),
+                  ))
+                  .getSingleOrNull()
             : null;
         final expenseId =
             existingExpense?.id ??
@@ -1123,11 +1219,12 @@ class BackupService {
           final customerId = await ensureCustomerId(originalCustomerId);
           final originalReceiptId = (receipt['id'] as String?)?.trim() ?? '';
           final existingReceipt = originalReceiptId.isNotEmpty
-              ? await (_db.select(_db.paperReceipts)
-                    ..where((r) =>
-                        r.id.equals(originalReceiptId) &
-                        r.businessId.equals(targetBusinessId)))
-                  .getSingleOrNull()
+              ? await (_db.select(_db.paperReceipts)..where(
+                      (r) =>
+                          r.id.equals(originalReceiptId) &
+                          r.businessId.equals(targetBusinessId),
+                    ))
+                    .getSingleOrNull()
               : null;
           final receiptId =
               existingReceipt?.id ??
