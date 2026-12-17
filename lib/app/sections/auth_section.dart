@@ -650,58 +650,90 @@ class _AuthScreenState extends ConsumerState<_AuthScreen> {
                             ),
                           ),
                         ],
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Checkbox(
-                              value: _termsAccepted,
-                              onChanged: _submitting
-                                  ? null
-                                  : (value) => setState(() {
-                                      _termsAccepted = value ?? false;
-                                      _consentError = false;
-                                    }),
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: _consentError
+                                  ? theme.colorScheme.error.withValues(
+                                      alpha: 0.55,
+                                    )
+                                  : theme.colorScheme.outlineVariant,
                             ),
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.only(top: 12),
-                                child: Wrap(
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    Text('${_tr(context, 'I agree to the')} '),
-                                    InkWell(
-                                      onTap: () => _openPolicy(
-                                        'https://ekbill.pages.dev/privacy-policy',
-                                      ),
-                                      child: Text(
-                                        _tr(context, 'Privacy Policy'),
-                                        style: TextStyle(
-                                          color: theme.colorScheme.primary,
-                                          decoration: TextDecoration.underline,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    Text('${_tr(context, 'and')} '),
-                                    InkWell(
-                                      onTap: () => _openPolicy(
-                                        'https://ekbill.pages.dev/terms-of-service',
-                                      ),
-                                      child: Text(
-                                        _tr(context, 'Terms & Conditions'),
-                                        style: TextStyle(
-                                          color: theme.colorScheme.primary,
-                                          decoration: TextDecoration.underline,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    const Text('.'),
-                                  ],
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: Checkbox(
+                                  value: _termsAccepted,
+                                  visualDensity: VisualDensity.compact,
+                                  onChanged: _submitting
+                                      ? null
+                                      : (value) => setState(() {
+                                          _termsAccepted = value ?? false;
+                                          _consentError = false;
+                                        }),
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 7),
+                                  child: Text.rich(
+                                    TextSpan(
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        height: 1.4,
+                                        color: theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                      children: [
+                                        TextSpan(
+                                          text: '${_tr(context, 'I agree to the')} ',
+                                        ),
+                                        WidgetSpan(
+                                          alignment: PlaceholderAlignment.middle,
+                                          child: InkWell(
+                                            onTap: () => _openPolicy(
+                                              'https://ekbill.pages.dev/privacy-policy',
+                                            ),
+                                            child: Text(
+                                              _tr(context, 'Privacy Policy'),
+                                              style: TextStyle(
+                                                color: theme.colorScheme.primary,
+                                                decoration: TextDecoration.underline,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        TextSpan(text: ' ${_tr(context, 'and')} '),
+                                        WidgetSpan(
+                                          alignment: PlaceholderAlignment.middle,
+                                          child: InkWell(
+                                            onTap: () => _openPolicy(
+                                              'https://ekbill.pages.dev/terms-of-service',
+                                            ),
+                                            child: Text(
+                                              _tr(context, 'Terms & Conditions'),
+                                              style: TextStyle(
+                                                color: theme.colorScheme.primary,
+                                                decoration: TextDecoration.underline,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const TextSpan(text: '.'),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         if (_consentError)
                           Padding(
@@ -1087,6 +1119,7 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
   String _language = 'en';
   bool _saving = false;
   bool _restoring = false;
+  bool _restoringBackup = false;
   String? _restoreError;
 
   @override
@@ -1260,6 +1293,125 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
       }
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _restoreFromBackup() async {
+    if (_saving || _restoringBackup) return;
+
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['json'],
+    );
+    if (files.isEmpty || !mounted) return;
+
+    final selectedFile = files.single;
+    try {
+      setState(() => _restoringBackup = true);
+      final jsonStr = utf8.decode(await selectedFile.readAsBytes());
+
+      final backupService = ref.read(backupServiceProvider);
+      final validation = backupService.validateBackup(jsonStr);
+      final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
+      final businesses = decoded['businesses'] as List<dynamic>? ?? const [];
+      final savedBusiness = businesses.isNotEmpty && businesses.first is Map
+          ? Map<String, dynamic>.from(businesses.first as Map)
+          : <String, dynamic>{};
+      final savedLanguage = savedBusiness['preferredLanguage'] as String?;
+      final effectiveLanguage = {'en', 'hi', 'te'}.contains(savedLanguage)
+          ? savedLanguage!
+          : _language;
+      final savedOwner = (savedBusiness['ownerName'] as String?)?.trim() ?? '';
+      final savedPhone = (savedBusiness['phone'] as String?)?.trim();
+
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          icon: const Icon(Icons.settings_backup_restore_outlined),
+          title: Text(_tr(dialogContext, 'Restore a previous business')),
+          content: Text(
+            '${_tr(dialogContext, 'This will create a new business from the selected backup and restore its records.')}'
+            '\n\n${validation.businessName}\n'
+            '${validation.customersCount} ${_tr(dialogContext, 'customers')} · '
+            '${validation.invoicesCount} ${_tr(dialogContext, 'invoices')}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(_tr(dialogContext, 'Cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(_tr(dialogContext, 'Restore Data')),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+
+      await ref.read(appLanguageProvider.notifier).setLanguage(effectiveLanguage);
+      setState(() => _language = effectiveLanguage);
+      await ref
+          .read(businessRepositoryProvider)
+          .createLocalWorkspace(
+            accountId: ref.read(authSessionProvider).valueOrNull?.user.id,
+            ownerName: savedOwner.isEmpty
+                ? _tr(context, 'Business owner')
+                : savedOwner,
+            businessName: validation.businessName,
+            phone: savedPhone,
+            languageCode: effectiveLanguage,
+          );
+
+      // createLocalWorkspace updates the database stream. Recreate the
+      // provider before reading it so we do not accidentally use the old
+      // session, which still had no active business during first setup.
+      ref.invalidate(sessionProvider);
+      final session = await ref.read(sessionProvider.future);
+      final businessId = session?.activeBusinessId;
+      if (businessId == null) {
+        throw const FormatException('Could not create the restored business.');
+      }
+      await backupService.restoreBusiness(
+        targetBusinessId: businessId,
+        jsonStr: jsonStr,
+      );
+
+      // The setup screen is transitioning to the workspace, so explicitly
+      // refresh every business-scoped provider that may have been created
+      // while the account had no active business.
+      ref.invalidate(sessionProvider);
+      ref.invalidate(customersProvider);
+      ref.invalidate(customerInvoicesProvider);
+      ref.invalidate(businessBillingSummaryProvider);
+      ref.invalidate(incomeEntriesProvider);
+      ref.invalidate(expensesProvider);
+      ref.invalidate(syncOperationsProvider);
+      ref.invalidate(businessByIdProvider(businessId));
+      unawaited(ref.read(syncWorkerProvider).syncBusiness(businessId));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_tr(context, 'Business recovered successfully')),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        final errorMessage = error is FormatException
+            ? _tr(context, 'Invalid backup file')
+            : _cleanErrorMessage(
+                error,
+                _tr(context, 'Could not restore backup'),
+              );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMessage),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _restoringBackup = false);
     }
   }
 
@@ -1520,7 +1672,7 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
                     ),
                     const SizedBox(height: 28),
                     FilledButton(
-                      onPressed: _saving ? null : _create,
+                      onPressed: _saving || _restoringBackup ? null : _create,
                       child: _saving
                           ? const SizedBox(
                               width: 20,
@@ -1531,6 +1683,35 @@ class _WorkspaceSetupScreenState extends ConsumerState<_WorkspaceSetupScreen> {
                               ),
                             )
                           : Text(_tr(context, 'Create business')),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _saving || _restoringBackup
+                          ? null
+                          : _restoreFromBackup,
+                      icon: _restoringBackup
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.upload_file_outlined),
+                      label: Text(
+                        _restoringBackup
+                            ? _tr(context, 'Restoring backup...')
+                            : _tr(context, 'Restore a previous business'),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _tr(
+                        context,
+                        'Upload an EkBill JSON backup to recover your past business.',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 20),
                     const _LegalSupportFooter(),

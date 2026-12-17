@@ -2492,6 +2492,30 @@ final Map<String, Map<String, String>> appTranslations = {
     'hi': 'क्या इस बैकअप से डेटा पुनर्स्थापित करें?',
     'te': 'ఈ బ్యాకప్ నుండి పునరుద్ధరించాలా?',
   },
+  'Restore a previous business': {
+    'hi': 'पिछला व्यवसाय पुनर्स्थापित करें',
+    'te': 'మునుపటి వ్యాపారాన్ని పునరుద్ధరించండి',
+  },
+  'This will create a new business from the selected backup and restore its records.': {
+    'hi': 'यह चयनित बैकअप से नया व्यवसाय बनाएगा और उसके रिकॉर्ड पुनर्स्थापित करेगा।',
+    'te': 'ఇది ఎంచుకున్న బ్యాకప్ నుండి కొత్త వ్యాపారాన్ని సృష్టించి, దాని రికార్డులను పునరుద్ధరిస్తుంది.',
+  },
+  'Upload an EkBill JSON backup to recover your past business.': {
+    'hi': 'अपने पिछले व्यवसाय को पुनर्प्राप्त करने के लिए EkBill JSON बैकअप अपलोड करें।',
+    'te': 'మీ పాత వ్యాపారాన్ని తిరిగి పొందడానికి EkBill JSON బ్యాకప్‌ను అప్‌లోడ్ చేయండి.',
+  },
+  'Business recovered successfully': {
+    'hi': 'व्यवसाय सफलतापूर्वक पुनर्प्राप्त किया गया',
+    'te': 'వ్యాపారం విజయవంతంగా పునరుద్ధరించబడింది',
+  },
+  'Could not restore backup': {
+    'hi': 'बैकअप पुनर्स्थापित नहीं किया जा सका',
+    'te': 'బ్యాకప్‌ను పునరుద్ధరించలేకపోయాము',
+  },
+  'Business owner': {
+    'hi': 'व्यवसाय स्वामी',
+    'te': 'వ్యాపార యజమాని',
+  },
 
   // Business Activity Log
   'New Invoice Created': {

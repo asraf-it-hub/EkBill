@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
@@ -35,6 +37,73 @@ class BackupService {
   BackupService(this._db);
   final AppDatabase _db;
   static const _uuid = Uuid();
+
+  Future<String?> _assetAsDataUri(String? value) async {
+    final trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    if (trimmed.startsWith('data:image/')) return trimmed;
+
+    Uint8List? bytes;
+    String extension = 'jpg';
+    try {
+      final localFile = File(trimmed);
+      if (await localFile.exists()) {
+        bytes = await localFile.readAsBytes();
+        extension = localFile.path.toLowerCase().endsWith('.png')
+            ? 'png'
+            : 'jpg';
+      }
+    } catch (_) {}
+
+    // Profile images may already be stored remotely. Include their bytes in
+    // the JSON so a backup can move to another device/account safely.
+    if (bytes == null) {
+      try {
+        final user = Supabase.instance.client.auth.currentUser;
+        if (user != null && trimmed.startsWith('${user.id}/')) {
+          bytes = await Supabase.instance.client.storage
+              .from('paper-receipts')
+              .download(trimmed);
+          extension = trimmed.toLowerCase().endsWith('.png') ? 'png' : 'jpg';
+        }
+      } catch (_) {}
+    }
+
+    if (bytes == null) {
+      try {
+        bytes = base64Decode(
+          trimmed.contains(',') ? trimmed.split(',').last : trimmed,
+        );
+      } catch (_) {}
+    }
+    if (bytes == null || bytes.isEmpty) return null;
+    return 'data:image/$extension;base64,${base64Encode(bytes)}';
+  }
+
+  Future<String?> _writeRestoredAsset(
+    String? dataUri,
+    String businessId,
+    String assetType,
+  ) async {
+    if (dataUri == null || dataUri.trim().isEmpty) return null;
+    try {
+      final cleanBase64 = dataUri.contains(',')
+          ? dataUri.split(',').last
+          : dataUri;
+      final bytes = base64Decode(cleanBase64);
+      final appDirectory = await getApplicationDocumentsDirectory();
+      final assetsDirectory = Directory('${appDirectory.path}/business_assets');
+      await assetsDirectory.create(recursive: true);
+      final extension = dataUri.startsWith('data:image/png') ? 'png' : 'jpg';
+      final file = File(
+        '${assetsDirectory.path}/${assetType}_$businessId.$extension',
+      );
+      await file.writeAsBytes(bytes, flush: true);
+      return file.path;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<String> exportBusiness(String businessId) async {
     final businesses = await (_db.select(
@@ -140,36 +209,39 @@ class BackupService {
       });
     }
 
+    final businessBackups = <Map<String, Object?>>[];
+    for (final b in businesses) {
+      businessBackups.add({
+        'id': b.id,
+        'name': b.name,
+        'ownerName': b.ownerName,
+        'businessType': b.businessType,
+        'phone': b.phone,
+        'email': b.email,
+        'address': b.address,
+        'upiId': b.upiId,
+        'upiName': b.upiName,
+        'paymentQrImage': b.paymentQrImage,
+        'paymentQrImageBase64': await _assetAsDataUri(b.paymentQrImage),
+        'logoImage': b.logoImage,
+        'logoImageBase64': await _assetAsDataUri(b.logoImage),
+        'website': b.website,
+        'gstin': b.gstin,
+        'invoiceNotes': b.invoiceNotes,
+        'termsAndConditions': b.termsAndConditions,
+        'tagline': b.tagline,
+        'preferredLanguage': b.preferredLanguage,
+        'createdAt': dt(b.createdAt),
+        'updatedAt': dt(b.updatedAt),
+      });
+    }
+
     return const JsonEncoder.withIndent('  ').convert({
       'app': 'EkBill',
       'format': 'onebill-backup-v2',
       'exportedAt': dt(DateTime.now()),
       'businessId': businessId,
-      'businesses': businesses
-          .map(
-            (b) => {
-              'id': b.id,
-              'name': b.name,
-              'ownerName': b.ownerName,
-              'businessType': b.businessType,
-              'phone': b.phone,
-              'email': b.email,
-              'address': b.address,
-              'upiId': b.upiId,
-              'upiName': b.upiName,
-              'paymentQrImage': b.paymentQrImage,
-              'logoImage': b.logoImage,
-              'website': b.website,
-              'gstin': b.gstin,
-              'invoiceNotes': b.invoiceNotes,
-              'termsAndConditions': b.termsAndConditions,
-              'tagline': b.tagline,
-              'preferredLanguage': b.preferredLanguage,
-              'createdAt': dt(b.createdAt),
-              'updatedAt': dt(b.updatedAt),
-            },
-          )
-          .toList(),
+      'businesses': businessBackups,
       'customers': customers
           .map(
             (c) => {
@@ -402,7 +474,9 @@ class BackupService {
             final isImageField =
                 field.key == 'imageBase64' ||
                 field.key == 'paymentQrImage' ||
+                field.key == 'paymentQrImageBase64' ||
                 field.key == 'logoImage' ||
+                field.key == 'logoImageBase64' ||
                 field.key == 'paperReceiptImage';
             stringValue(
               field.value,
@@ -603,6 +677,24 @@ class BackupService {
       throw const FormatException('Invalid backup file structure.');
     }
 
+    final businessBackups = (decoded['businesses'] as List? ?? const [])
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    final sourceBusiness = businessBackups.isNotEmpty
+        ? businessBackups.first
+        : <String, dynamic>{};
+    final restoredLogoPath = await _writeRestoredAsset(
+      sourceBusiness['logoImageBase64'] as String?,
+      targetBusinessId,
+      'logo',
+    );
+    final restoredQrPath = await _writeRestoredAsset(
+      sourceBusiness['paymentQrImageBase64'] as String?,
+      targetBusinessId,
+      'qr',
+    );
+
     // Restores are always additive copies. Reusing IDs would allow an old
     // backup to silently overwrite newer records in the target business.
 
@@ -637,6 +729,58 @@ class BackupService {
         .toList();
 
     await _db.transaction(() async {
+      final currentBusiness = await (_db.select(
+        _db.businesses,
+      )..where((b) => b.id.equals(targetBusinessId))).getSingle();
+      final sourceLanguage = sourceBusiness['preferredLanguage'] as String?;
+      Value<String?> sourceValue(String key) => sourceBusiness.containsKey(key)
+          ? Value(sourceBusiness[key] as String?)
+          : const Value.absent();
+      await (_db.update(
+        _db.businesses,
+      )..where((b) => b.id.equals(targetBusinessId))).write(
+        BusinessesCompanion(
+          name: Value(
+            (sourceBusiness['name'] as String?)?.trim().isNotEmpty == true
+                ? (sourceBusiness['name'] as String).trim()
+                : currentBusiness.name,
+          ),
+          ownerName: Value(
+            (sourceBusiness['ownerName'] as String?)?.trim().isNotEmpty == true
+                ? (sourceBusiness['ownerName'] as String).trim()
+                : currentBusiness.ownerName,
+          ),
+          businessType: Value(
+            (sourceBusiness['businessType'] as String?)?.trim().isNotEmpty ==
+                    true
+                ? (sourceBusiness['businessType'] as String).trim()
+                : currentBusiness.businessType,
+          ),
+          phone: sourceValue('phone'),
+          email: sourceValue('email'),
+          address: sourceValue('address'),
+          website: sourceValue('website'),
+          tagline: sourceValue('tagline'),
+          gstin: sourceValue('gstin'),
+          upiId: sourceValue('upiId'),
+          upiName: sourceValue('upiName'),
+          invoiceNotes: sourceValue('invoiceNotes'),
+          termsAndConditions: sourceValue('termsAndConditions'),
+          logoImage: sourceBusiness.containsKey('logoImageBase64')
+              ? Value(restoredLogoPath)
+              : const Value.absent(),
+          paymentQrImage: sourceBusiness.containsKey('paymentQrImageBase64')
+              ? Value(restoredQrPath)
+              : const Value.absent(),
+          preferredLanguage: Value(
+            {'en', 'hi', 'te'}.contains(sourceLanguage)
+                ? sourceLanguage!
+                : currentBusiness.preferredLanguage,
+          ),
+          updatedAt: Value(now),
+        ),
+      );
+
       final customerIdMap = <String, String>{};
       final invoiceIdMap = <String, String>{};
       final invoiceItemIdMap = <String, String>{

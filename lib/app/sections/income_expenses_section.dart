@@ -725,7 +725,7 @@ void _showIncomeDetailSheet(
                               fontWeight: FontWeight.bold,
                               color: isCustomer
                                   ? Theme.of(context).colorScheme.primary
-                                  : theme.primaryColor,
+                                  : theme.colorScheme.primary,
                             ),
                           ),
                         ],
@@ -1106,161 +1106,365 @@ class _ExpensesTabState extends ConsumerState<_ExpensesTab> {
   }
 
   @override
-  Widget build(BuildContext context) => ref
-      .watch(expensesProvider(widget.businessId))
-      .when(
-        loading: () => const _SkeletonListLoader(),
-        error: (e, _) => Center(child: Text('Unable to load expenses.\n$e')),
-        data: (all) {
-          final q = search.text.toLowerCase().trim();
-          final list = q.isEmpty
-              ? all
-              : all
-                    .where(
-                      (e) =>
-                          e.category.toLowerCase().contains(q) ||
-                          (e.description ?? '').toLowerCase().contains(q) ||
-                          (e.amountPaise ~/ 100).toString().contains(q) ||
-                          (e.amountPaise / 100)
-                              .toStringAsFixed(2)
-                              .contains(q) ||
-                          e.amountPaise.toString().contains(q),
-                    )
-                    .toList();
-          final total = all.fold<int>(0, (s, e) => s + e.amountPaise);
-          final now = DateTime.now();
-          final month = all
-              .where(
-                (e) =>
-                    e.expenseDate.year == now.year &&
-                    e.expenseDate.month == now.month,
-              )
-              .fold<int>(0, (s, e) => s + e.amountPaise);
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                _tr(context, 'Expenses'),
-                style: Theme.of(context).textTheme.headlineSmall,
+  Widget build(BuildContext context) {
+    final expensesAsync = ref.watch(expensesProvider(widget.businessId));
+    return expensesAsync.when(
+      loading: () => const _SkeletonListLoader(),
+      error: (e, _) => Center(child: Text('Unable to load expenses.\n$e')),
+      data: (all) {
+        final q = search.text.toLowerCase().trim();
+        final filtered = q.isEmpty
+            ? all
+            : all
+                  .where(
+                    (e) =>
+                        e.category.toLowerCase().contains(q) ||
+                        (e.description ?? '').toLowerCase().contains(q) ||
+                        _rupees(e.amountPaise).toLowerCase().contains(q) ||
+                        _date(e.expenseDate).toLowerCase().contains(q),
+                  )
+                  .toList();
+        final total = all.fold<int>(0, (s, e) => s + e.amountPaise);
+        final now = DateTime.now();
+        final monthTotal = all
+            .where(
+              (e) =>
+                  e.expenseDate.year == now.year &&
+                  e.expenseDate.month == now.month,
+            )
+            .fold<int>(0, (s, e) => s + e.amountPaise);
+        final months = <DateTime, List<Expense>>{};
+        for (final expense in filtered) {
+          final key = DateTime(
+            expense.expenseDate.year,
+            expense.expenseDate.month,
+          );
+          (months[key] ??= []).add(expense);
+        }
+        final sortedMonths = months.entries.toList()
+          ..sort((a, b) => b.key.compareTo(a.key));
+
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              _tr(context, 'Expenses'),
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            Text(_tr(context, 'Track your business spending.')),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _MetricCard(
+                    label: _tr(context, 'This month'),
+                    value: _rupees(monthTotal),
+                    icon: Icons.calendar_month_outlined,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _MetricCard(
+                    label: _tr(context, 'Total'),
+                    value: _rupees(total),
+                    icon: Icons.account_balance_wallet_outlined,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                labelText: _tr(context, 'Search expenses'),
+                suffixIcon: search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: _tr(context, 'Clear'),
+                        onPressed: () {
+                          search.clear();
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.clear),
+                      ),
               ),
-              Text(_tr(context, 'Track your business spending.')),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MetricCard(
-                      label: 'This month',
-                      value: _rupees(month),
-                      icon: Icons.calendar_month_outlined,
+            ),
+            const SizedBox(height: 12),
+            if (sortedMonths.isEmpty)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: Text(_tr(context, 'No expenses recorded yet.')),
+                  ),
+                ),
+              )
+            else
+              ...sortedMonths.map((entry) {
+                final monthSum = entry.value.fold<int>(
+                  0,
+                  (sum, expense) => sum + expense.amountPaise,
+                );
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    title: Text(_monthLabel(entry.key)),
+                    subtitle: Text(
+                      '${_rupees(monthSum)} • ${entry.value.length} ${entry.value.length == 1 ? _tr(context, 'entry') : _tr(context, 'entries')}',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => _ExpenseMonthSheet(
+                        businessId: widget.businessId,
+                        month: entry.key,
+                        expenses: entry.value,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                );
+              }),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ExpenseMonthSheet extends ConsumerWidget {
+  const _ExpenseMonthSheet({
+    required this.businessId,
+    required this.month,
+    required this.expenses,
+  });
+
+  final String businessId;
+  final DateTime month;
+  final List<Expense> expenses;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final days = <DateTime, List<Expense>>{};
+    for (final expense in expenses) {
+      final day = DateTime(
+        expense.expenseDate.year,
+        expense.expenseDate.month,
+        expense.expenseDate.day,
+      );
+      (days[day] ??= []).add(expense);
+    }
+    final sortedDays = days.entries.toList()
+      ..sort((a, b) => b.key.compareTo(a.key));
+    final total = expenses.fold<int>(0, (sum, e) => sum + e.amountPaise);
+    final theme = Theme.of(context);
+
+    return SafeArea(
+      child: DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .8,
+        minChildSize: .5,
+        maxChildSize: .95,
+        builder: (context, controller) => ListView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Row(
+                children: [
                   Expanded(
-                    child: _MetricCard(
-                      label: 'Total',
-                      value: _rupees(total),
-                      icon: Icons.account_balance_wallet_outlined,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _monthLabel(month),
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${_tr(context, 'Expenses')}: ${_rupees(total)}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${expenses.length} ${expenses.length == 1 ? _tr(context, 'Entry') : _tr(context, 'Entries')}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: search,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  labelText: _tr(context, 'Search expenses'),
-                  suffixIcon: search.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: _tr(context, 'Clear'),
-                          onPressed: () {
-                            search.clear();
-                            setState(() {});
-                          },
-                          icon: const Icon(Icons.clear),
+            ),
+            ...sortedDays.map((entry) {
+              final dayTotal = entry.value.fold<int>(
+                0,
+                (sum, expense) => sum + expense.amountPaise,
+              );
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(
+                    color: theme.colorScheme.outlineVariant.withValues(
+                      alpha: 0.6,
+                    ),
+                  ),
+                ),
+                child: Theme(
+                  data: theme.copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    tilePadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+                    title: Text(
+                      _date(entry.key),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '${_tr(context, 'Day Total')}: ${_rupees(dayTotal)} • ${entry.value.length} ${entry.value.length == 1 ? _tr(context, 'entry') : _tr(context, 'entries')}',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
+                    ),
+                    children: entry.value.map((expense) {
+                      final description = expense.description?.trim();
+                      return Container(
+                        margin: const EdgeInsets.only(top: 8),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: theme.colorScheme.outlineVariant.withValues(
+                              alpha: 0.4,
+                            ),
+                          ),
                         ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (list.isEmpty)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Center(
-                      child: Text(_tr(context, 'No expenses recorded yet.')),
-                    ),
-                  ),
-                )
-              else
-                ...list.map(
-                  (expense) => Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                      title: Text(_rupees(expense.amountPaise)),
-                      subtitle: Text(
-                        '${expense.category}${expense.description == null ? '' : ' • ${expense.description}'}\n${_date(expense.expenseDate)}',
-                      ),
-                      trailing: PopupMenuButton<String>(
-                        onSelected: (value) async {
-                          if (value == 'edit') {
-                            await showModalBottomSheet<void>(
-                              context: context,
-                              isScrollControlled: true,
-                              builder: (_) => _ExpenseEditor(
-                                businessId: widget.businessId,
-                                expense: expense,
-                              ),
-                            );
-                          } else {
-                            final ok = await showDialog<bool>(
-                              context: context,
-                              builder: (d) => AlertDialog(
-                                title: Text(_tr(context, 'Delete expense?')),
-                                content: Text(
-                                  _tr(context, 'This action cannot be undone.'),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(d, false),
-                                    child: Text(_tr(context, 'Cancel')),
-                                  ),
-                                  FilledButton(
-                                    onPressed: () => Navigator.pop(d, true),
-                                    child: Text(_tr(context, 'Delete')),
-                                  ),
-                                ],
-                              ),
-                            );
-                            if (ok == true) {
-                              await ref
-                                  .read(expenseRepositoryProvider)
-                                  .delete(
-                                    businessId: widget.businessId,
-                                    id: expense.id,
-                                  );
-                            }
-                          }
-                        },
-                        itemBuilder: (_) => [
-                          PopupMenuItem(
-                            value: 'edit',
-                            child: Text(_tr(context, 'Edit')),
+                        child: ListTile(
+                          dense: true,
+                          leading: CircleAvatar(
+                            radius: 18,
+                            backgroundColor: theme.colorScheme.errorContainer
+                                .withValues(alpha: 0.6),
+                            child: Icon(
+                              Icons.trending_down_outlined,
+                              size: 18,
+                              color: theme.colorScheme.error,
+                            ),
                           ),
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: Text(_tr(context, 'Delete')),
+                          title: Text(
+                            _rupees(expense.amountPaise),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.error,
+                            ),
                           ),
-                        ],
-                      ),
-                    ),
+                          subtitle: Text(
+                            '${expense.category}${description == null || description.isEmpty ? '' : ' • $description'}\n${TimeOfDay.fromDateTime(expense.expenseDate).format(context)}',
+                          ),
+                          trailing: PopupMenuButton<String>(
+                            onSelected: (value) => _handleExpenseAction(
+                              context,
+                              ref,
+                              value,
+                              expense,
+                            ),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'edit',
+                                child: Text(_tr(context, 'Edit')),
+                              ),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text(_tr(context, 'Delete')),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
                   ),
                 ),
-            ],
-          );
-        },
-      );
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _handleExpenseAction(
+  BuildContext context,
+  WidgetRef ref,
+  String value,
+  Expense expense,
+) async {
+  if (value == 'edit') {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _ExpenseEditor(
+        businessId: expense.businessId,
+        expense: expense,
+      ),
+    );
+    return;
+  }
+
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(_tr(dialogContext, 'Delete expense?')),
+      content: Text(_tr(dialogContext, 'This action cannot be undone.')),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(_tr(dialogContext, 'Cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(_tr(dialogContext, 'Delete')),
+        ),
+      ],
+    ),
+  );
+  if (ok == true) {
+    await ref
+        .read(expenseRepositoryProvider)
+        .delete(businessId: expense.businessId, id: expense.id);
+  }
 }
 
 class _ExpenseEditor extends ConsumerStatefulWidget {

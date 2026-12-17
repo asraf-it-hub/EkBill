@@ -241,9 +241,6 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
     if (_addressController.text.trim().isNotEmpty) count++;
     if (_logoImagePath != null && _logoImagePath!.trim().isNotEmpty) count++;
     if (_upiIdController.text.trim().isNotEmpty) count++;
-    if (_paymentQrImagePath != null && _paymentQrImagePath!.trim().isNotEmpty) {
-      count++;
-    }
     if (_gstinController.text.trim().isNotEmpty) count++;
     return count;
   }
@@ -1299,7 +1296,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
 
   Widget _buildProgressCard(ThemeData theme) {
     final count = _completedCount;
-    const total = 9;
+    const total = 8;
     final percent = ((count / total) * 100).toInt();
     return Container(
       padding: const EdgeInsets.all(16),
