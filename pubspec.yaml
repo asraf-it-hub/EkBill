@@ -2,7 +2,7 @@ name: onebill
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 1.0.0+15000
+version: 1.0.0+15001
 
 environment:
   sdk: ^3.12.2
@@ -38,7 +38,7 @@ dependencies:
   url_launcher: ^6.3.3
   package_info_plus: ^10.0.0
   font_awesome_flutter: ^11.0.0
-  file_picker: ^13.3.0
+  file_picker: 12.1.0
   firebase_core: ^3.12.1
   firebase_crashlytics: ^4.3.4
 
@@ -49,6 +49,14 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   drift_dev: ^2.34.5
   build_runner: ^2.15.1
+
+dependency_overrides:
+  android_file_picker: 1.0.1
+  file_picker_darwin: 1.0.0
+  file_picker_linux: 1.0.0
+  file_picker_platform_interface: 3.1.0
+  file_picker_web: 3.0.0
+  windows_file_picker: 1.0.0
 
 flutter:
   uses-material-design: true
