@@ -1,0 +1,28 @@
+Add-Type -AssemblyName System.Drawing
+
+$out = Join-Path (Get-Location) 'screenshots\feature-graphics'
+New-Item -ItemType Directory -Force $out | Out-Null
+$W=1024; $H=500
+$navy=[Drawing.Color]::FromArgb(18,31,50); $deep=[Drawing.Color]::FromArgb(10,22,38); $teal=[Drawing.Color]::FromArgb(16,137,121); $mint=[Drawing.Color]::FromArgb(226,248,242); $white=[Drawing.Color]::White; $muted=[Drawing.Color]::FromArgb(184,207,211); $gold=[Drawing.Color]::FromArgb(239,173,77)
+$logoPath=(Join-Path (Get-Location) 'android\app\src\main\res\mipmap-xxxhdpi\ic_launcher_foreground.png')
+
+function Font($size,$bold=$false){New-Object Drawing.Font('Arial',$size,($(if($bold){[Drawing.FontStyle]::Bold}else{[Drawing.FontStyle]::Regular})))}
+function Text($g,$s,$x,$y,$z,$c=$navy,$b=$false){$g.DrawString($s,(Font $z $b),(New-Object Drawing.SolidBrush($c)),$x,$y)}
+function Rounded($g,$x,$y,$w,$h,$r,$fill){$p=New-Object Drawing.Drawing2D.GraphicsPath;$d=$r*2;$p.AddArc($x,$y,$d,$d,180,90);$p.AddArc(($x+$w-$d),$y,$d,$d,270,90);$p.AddArc(($x+$w-$d),($y+$h-$d),$d,$d,0,90);$p.AddArc($x,($y+$h-$d),$d,$d,90,90);$p.CloseFigure();$g.FillPath((New-Object Drawing.SolidBrush($fill)),$p);$p.Dispose()}
+function DrawLogo($g,$x,$y,$size){$im=[Drawing.Image]::FromFile($logoPath);$g.DrawImage($im,$x,$y,$size,$size);$im.Dispose()}
+function DrawDashboard($g,$x,$y,$w,$h,$scale=1){Rounded $g $x $y $w $h 22 $white;$g.DrawRectangle((New-Object Drawing.Pen([Drawing.Color]::FromArgb(218,229,231),2)),$x,$y,$w,$h);Text $g 'Dashboard' ($x+22) ($y+20) 18 $navy $true;Text $g 'This month' ($x+22) ($y+62) 12 ([Drawing.Color]::FromArgb(110,130,140));Text $g 'INR 86,420' ($x+22) ($y+82) 27 $teal $true;Rounded $g ($x+20) ($y+135) (($w-60)/3) 78 10 ([Drawing.Color]::FromArgb(239,248,245));Text $g 'Paid' ($x+32) ($y+150) 11 ([Drawing.Color]::FromArgb(110,130,140));Text $g '61,620' ($x+32) ($y+170) 18 $navy $true;Rounded $g ($x+30+($w-60)/3) ($y+135) (($w-60)/3) 78 10 ([Drawing.Color]::FromArgb(255,247,231));Text $g 'Due' ($x+42+($w-60)/3) ($y+150) 11 ([Drawing.Color]::FromArgb(110,130,140));Text $g '24,800' ($x+42+($w-60)/3) ($y+170) 18 $navy $true;Text $g 'Recent invoices' ($x+22) ($y+238) 14 $navy $true;$rows=@('Acme Design Studio','Northstar Cafe','Meadow Health');$ry=$y+275;foreach($row in $rows){$g.DrawLine((New-Object Drawing.Pen([Drawing.Color]::FromArgb(232,238,239),1)),$x+20,$ry-8,$x+$w-20,$ry-8);Text $g $row ($x+22) $ry 12 $navy;$ry+=30}}
+function Save($b,$g,$name){$g.Dispose();$b.Save((Join-Path $out $name),[Drawing.Imaging.ImageFormat]::Png);$b.Dispose()}
+
+# 1 Dark premium
+$b=New-Object Drawing.Bitmap($W,$H);$g=[Drawing.Graphics]::FromImage($b);$g.SmoothingMode=[Drawing.Drawing2D.SmoothingMode]::AntiAlias;$g.Clear($deep);$g.FillEllipse((New-Object Drawing.SolidBrush([Drawing.Color]::FromArgb(25,83,91))),610,-160,520,520);DrawLogo $g 58 58 82;Text $g 'OneBill' 154 78 31 $white $true;Text $g 'SIMPLE BILLING.' 58 178 39 $white $true;Text $g 'SMARTER BUSINESS.' 58 226 39 ([Drawing.Color]::FromArgb(115,236,211)) $true;Text $g 'Invoice, track, and grow with confidence.' 61 294 18 $muted;Rounded $g 58 365 250 50 25 $teal;Text $g 'Made for modern businesses' 82 379 17 $white $true;DrawDashboard $g 640 45 330 410;Save $b $g 'feature-dark-premium.png'
+
+# 2 Teal gradient
+$b=New-Object Drawing.Bitmap($W,$H);$g=[Drawing.Graphics]::FromImage($b);$g.SmoothingMode=[Drawing.Drawing2D.SmoothingMode]::AntiAlias;$g.Clear([Drawing.Color]::FromArgb(7,59,75));$g.FillRectangle((New-Object Drawing.SolidBrush([Drawing.Color]::FromArgb(10,121,108))),0,0,610,$H);DrawLogo $g 72 70 96;Text $g 'OneBill' 183 92 34 $white $true;Text $g 'Simple billing.' 76 196 39 $white $true;Text $g 'Smarter business.' 76 246 39 ([Drawing.Color]::FromArgb(222,255,246)) $true;Text $g 'Invoice, track, and get paid.' 80 310 18 ([Drawing.Color]::FromArgb(204,236,231));Rounded $g 80 390 220 48 24 $white;Text $g 'Explore OneBill' 111 404 17 $teal $true;Rounded $g 610 55 350 390 26 ([Drawing.Color]::FromArgb(250,255,254));DrawDashboard $g 630 75 310 350;Save $b $g 'feature-teal-gradient.png'
+
+# 3 Clean light
+$b=New-Object Drawing.Bitmap($W,$H);$g=[Drawing.Graphics]::FromImage($b);$g.SmoothingMode=[Drawing.Drawing2D.SmoothingMode]::AntiAlias;$g.Clear([Drawing.Color]::FromArgb(244,251,249));$g.FillEllipse((New-Object Drawing.SolidBrush([Drawing.Color]::FromArgb(216,245,237))),690,-150,500,500);$g.FillEllipse((New-Object Drawing.SolidBrush([Drawing.Color]::FromArgb(230,248,244))),-180,320,430,300);DrawLogo $g 66 58 76;Text $g 'OneBill' 160 76 30 $teal $true;Text $g 'SIMPLE BILLING.' 66 178 36 $navy $true;Text $g 'SMARTER BUSINESS.' 66 224 36 $teal $true;Text $g 'Invoices. Insights. More time to grow.' 68 288 17 ([Drawing.Color]::FromArgb(88,111,121));Rounded $g 68 365 250 50 25 $navy;Text $g 'Start billing smarter' 90 379 17 $white $true;Rounded $g 585 48 375 414 30 $white;DrawDashboard $g 603 66 339 378;Save $b $g 'feature-light-clean.png'
+
+# 4 Bold split layout
+$b=New-Object Drawing.Bitmap($W,$H);$g=[Drawing.Graphics]::FromImage($b);$g.SmoothingMode=[Drawing.Drawing2D.SmoothingMode]::AntiAlias;$g.Clear($white);$g.FillRectangle((New-Object Drawing.SolidBrush($navy)),0,0,545,$H);$g.FillRectangle((New-Object Drawing.SolidBrush($mint)),545,0,479,$H);DrawLogo $g 55 58 82;Text $g 'OneBill' 154 78 31 $white $true;Text $g 'SIMPLE' 55 186 54 $white $true;Text $g 'BILLING.' 55 244 54 ([Drawing.Color]::FromArgb(102,236,211)) $true;Text $g 'SMARTER' 55 330 54 $white $true;Text $g 'BUSINESS.' 55 388 54 ([Drawing.Color]::FromArgb(102,236,211)) $true;Rounded $g 660 55 320 390 24 $white;DrawDashboard $g 680 75 280 350;Save $b $g 'feature-split-bold.png'
+
+Write-Output "Created feature graphics in $out"
